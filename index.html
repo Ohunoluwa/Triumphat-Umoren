@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRIUMPHANT UMOREN LTD — Bespoke Fashion House, Pants Set Collection &amp; Academy</title>
+  <!-- Google Fonts: Cormorant Garamond (Editorial Serif), Plus Jakarta Sans (Geometric Sans), Space Mono (Technical Indices) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <!-- ========================================================================
+       FLOATING DUAL-PILL HEADER BAR
+       ======================================================================== -->
+  <header class="site-header">
+    <div class="dual-pill-stack">
+      
+      <!-- PILL 1: Top Worldwide Shipping & Interactive Currency Switcher (₦ · $ · £) -->
+      <div class="shipping-currency-pill">
+        <span>Worldwide shipping</span>
+        <span>&middot;</span>
+        <button type="button" class="currency-switch-btn active" data-curr="NGN" onclick="setCurrency('NGN')" title="Nigerian Naira (₦)">&#8358;</button>
+        <span>&middot;</span>
+        <button type="button" class="currency-switch-btn" data-curr="USD" onclick="setCurrency('USD')" title="US Dollar ($)">$</button>
+        <span>&middot;</span>
+        <button type="button" class="currency-switch-btn" data-curr="GBP" onclick="setCurrency('GBP')" title="British Pound (£)">&pound;</button>
+      </div>
+
+      <!-- PILL 2: Main Floating Frosted Capsule Navbar -->
+      <div class="main-capsule-navbar">
+        
+        <!-- Left: Geometric Filigree Crest + TRIUMPHANT UMOREN Wordmark -->
+        <div class="capsule-left">
+          <button type="button" class="capsule-brand-btn" onclick="navigateTo('home')" aria-label="Triumphant Umoren Home">
+            <svg class="brand-crest-svg" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.35">
+              <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
+              <rect x="9" y="9" width="26" height="26" rx="2" />
+              <circle cx="22" cy="22" r="6.5" />
+              <path d="M22 4V11M22 33V40M4 22H11M33 22H40" stroke-linecap="round" />
+            </svg>
+            <span class="capsule-brand-wordmark">
+              TRIUMPHANT UMOREN
+              <small>CALABAR &bull; ATELIER &amp; ACADEMY</small>
+            </span>
+          </button>
+        </div>
+
+        <!-- Center: 7 Main Navigation Links -->
+        <nav class="desktop-nav desktop-nav-links" aria-label="Main Navigation">
+          <button class="desktop-nav-link active" data-nav="home" onclick="navigateTo('home')">Home</button>
+          <button class="desktop-nav-link" data-nav="about" onclick="navigateTo('about')">About Us</button>
+          <button class="desktop-nav-link" data-nav="services" onclick="navigateTo('services')">Services</button>
+          <button class="desktop-nav-link" data-nav="collection" onclick="navigateTo('collection')">Collection</button>
+          <button class="desktop-nav-link" data-nav="academy" onclick="navigateTo('academy')">Fashion Academy</button>
+          <button class="desktop-nav-link" data-nav="gallery" onclick="navigateTo('gallery')">Gallery</button>
+          <button class="desktop-nav-link" data-nav="contact" onclick="navigateTo('contact')">Contact</button>
+        </nav>
+
+        <!-- Right: Minimalist Stroke Utility Icons + Mobile-Only Far-Right Hamburger Menu Trigger (≡) -->
+        <div class="capsule-icons-right">
+          <!-- 1. Search Icon -->
+          <button type="button" class="capsule-icon-btn" onclick="toggleSearchOverlay()" aria-label="Search Collection &amp; Atelier" title="Search">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7.5"></circle>
+              <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
+            </svg>
+          </button>
+          <!-- 2. Wishlist Heart Icon -->
+          <button type="button" class="capsule-icon-btn" onclick="handleWishlistClick()" aria-label="Saved Pieces" title="Wishlist">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            <span id="wishlistBadge" class="icon-badge-dot" style="display:none;">0</span>
+          </button>
+          <!-- 3. Account / Atelier Concierge Icon -->
+          <button type="button" class="capsule-icon-btn" onclick="openBookingTab('consultation')" aria-label="Client Concierge &amp; Consultation" title="Book Consultation">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </button>
+          <!-- 4. Crescent Moon Dark/Light Theme Toggle Icon -->
+          <button type="button" class="capsule-icon-btn" onclick="toggleSiteTheme()" aria-label="Toggle Dark/Light Theme" title="Toggle Theme">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <!-- 5. Shopping Bag Icon -->
+          <button type="button" class="capsule-icon-btn" onclick="toggleBagDrawer(true)" aria-label="Open Shopping Bag" title="Atelier Bag">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+            <span class="icon-badge-dot" id="bagCountBadge">0</span>
+          </button>
+          <!-- 6. Far-Right 3-Line Hamburger Menu Button -->
+          <button type="button" class="capsule-hamburger-btn menu-trigger-btn" onclick="toggleMobileMenu(true)" aria-label="Open Navigation Menu" title="Open Directory Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="3.5" y1="6.5" x2="20.5" y2="6.5"></line>
+              <line x1="3.5" y1="12" x2="20.5" y2="12"></line>
+              <line x1="3.5" y1="17.5" x2="20.5" y2="17.5"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       FLOATING GLASS SEARCH OVERLAY
+       ======================================================================== -->
+  <div id="searchGlassOverlay" class="search-glass-overlay">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; border-bottom:1px solid var(--hairline); padding-bottom:0.75rem;">
+      <input
+        type="text"
+        id="quickSearchInput"
+        placeholder="Search Pants Sets, Corporate Suits, Academy Courses, or FAQs..."
+        oninput="handleQuickSearch(this.value)"
+        style="width:100%; color:var(--ink); font-size:0.92rem;"
+      />
+      <button type="button" class="frosted-close-btn" onclick="toggleSearchOverlay(false)" aria-label="Close Search">&times;</button>
+    </div>
+    <div id="quickSearchResults" style="margin-top:0.85rem; display:flex; flex-direction:column; gap:0.5rem; font-size:0.84rem; color:var(--ink-muted);">
+      <span>Try searching: <em>Sovereign Pants Set</em>, <em>Blazers</em>, <em>Beginners Course</em>, or <em>Bezaleel</em>.</span>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       FLOATING FROSTED ACCORDION NAVIGATION MODAL (SLIDES IN FROM THE RIGHT)
+       ======================================================================== -->
+  <div id="mobileMenuOverlay" class="frosted-nav-backdrop floating-menu-backdrop" onclick="if(event.target === this) toggleMobileMenu(false)">
+    <div class="frosted-nav-card" role="dialog" aria-label="Triumphant Umoren Navigation Menu">
+      
+      <div class="frosted-nav-header">
+        <div class="frosted-monogram-lockup">
+          <svg width="30" height="30" viewBox="0 0 44 44" fill="none" stroke="var(--accent-terracotta)" stroke-width="1.5">
+            <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
+            <rect x="9" y="9" width="26" height="26" rx="2" />
+            <circle cx="22" cy="22" r="6.5" />
+          </svg>
+          <div>
+            <span style="font-family:var(--font-serif); font-size:0.95rem; font-weight:600; letter-spacing:0.24em; text-transform:uppercase; display:block; color:var(--ink);">TRIUMPHANT</span>
+            <span style="font-family:var(--font-mono); font-size:0.52rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--accent-terracotta); display:block;">UMOREN LTD</span>
+          </div>
+        </div>
+        <button type="button" class="frosted-close-btn" onclick="toggleMobileMenu(false)" aria-label="Close Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="frosted-nav-body" aria-label="Site Directory">
+        
+        <button type="button" class="nav-direct-row" onclick="navigateTo('home'); toggleMobileMenu(false)">
+          <span>Home</span>
+        </button>
+        <!-- 1. Shop -->
+        <div class="nav-accordion-group open">
+          <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
+            <span>Shop</span>
+            <svg class="nav-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="nav-accordion-panel">
+            <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('all'); toggleMobileMenu(false)">Everything</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('pants-sets'); toggleMobileMenu(false)">Signature Pants Sets</button>
+            <button type="button" class="nav-sub-link" onclick="openBookingTab('bespoke'); toggleMobileMenu(false)">Bespoke Commissions</button>
+          </div>
+        </div>
+
+        <!-- 2. Ready to Wear -->
+        <!-- <div class="nav-accordion-group open">
+          <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
+            <span>Ready to Wear</span>
+            <svg class="nav-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="nav-accordion-panel">
+            <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('all'); toggleMobileMenu(false)">All Ready-to-Wear</button>
+            <div style="display:flex; flex-direction:column; gap:0.45rem;">
+              <span class="nav-sub-link" style="color:var(--ink); font-weight:600; cursor:default;">Collections</span>
+              <div class="nav-nested-group">
+                <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('all'); toggleMobileMenu(false)">All Collections</button>
+               <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('rtw'); toggleMobileMenu(false)">The Executive Edit</button> -->
+                <!-- <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('pants-sets'); toggleMobileMenu(false)">By Her Grace Sets</button>
+                <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('pants-sets'); toggleMobileMenu(false)">Sovereign Tailoring</button> -->
+              <!-- </div>
+            </div>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('rtw'); toggleMobileMenu(false)">New Arrivals</button>
+          </div>
+        </div> -->
+
+        <!-- 3. Bespoke & Atelier -->
+        <div class="nav-accordion-group">
+          <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
+            <span>Bespoke &amp; Atelier</span>
+            <svg class="nav-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="nav-accordion-panel">
+            <button type="button" class="nav-sub-link" onclick="navigateTo('services'); toggleMobileMenu(false)">All Services</button>
+            <button type="button" class="nav-sub-link" onclick="openBookingTab('bespoke', 'Bespoke Corporate Wear (Suit / Pants Suit)'); toggleMobileMenu(false)">Corporate Wear &amp; Suits</button>
+            <button type="button" class="nav-sub-link" onclick="openBookingTab('bespoke', 'Bespoke Occasion / Wedding / Dinner Wear'); toggleMobileMenu(false)">Occasion &amp; Bridal Wear</button>
+            <button type="button" class="nav-sub-link" onclick="openBookingTab('consultation', '1-on-1 Fashion & Wardrobe Consultation'); toggleMobileMenu(false)">Fashion Consultation</button>
+            <button type="button" class="nav-sub-link" onclick="openBookingTab('consultation', 'Institutional Tutoring for Partner Fashion Academy'); toggleMobileMenu(false)">Institutional Tutoring</button>
+          </div>
+        </div>
+
+        <!-- 4. Fashion Academy -->
+        <div class="nav-accordion-group">
+          <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
+            <span>Fashion Academy</span>
+            <svg class="nav-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="nav-accordion-panel">
+            <button type="button" class="nav-sub-link" onclick="navigateTo('academy'); toggleMobileMenu(false)">Academy Overview (8 Miles, Calabar)</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('academy'); prefillAcademyCourse('Beginners Course (In-Person Cohort — Calabar)'); toggleMobileMenu(false)">Beginners Course</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('academy'); prefillAcademyCourse('Intermediate Course (In-Person Cohort — Calabar)'); toggleMobileMenu(false)">Intermediate Course</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('academy'); prefillAcademyCourse('2027 Virtual Training Waitlist'); toggleMobileMenu(false)">Virtual Training (2027)</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('academy'); toggleMobileMenu(false)">Academy FAQs</button>
+          </div>
+        </div>
+
+        <!-- 5. The House -->
+        <div class="nav-accordion-group">
+          <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
+            <span>The House</span>
+            <svg class="nav-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="nav-accordion-panel">
+            <button type="button" class="nav-sub-link" onclick="navigateTo('about'); toggleMobileMenu(false)">About Triumphant Umoren Ltd</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('president'); toggleMobileMenu(false)">Meet the President (Triumphant Umoren)</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('president'); toggleMobileMenu(false)">Bezaleel Creative Community</button>
+          </div>
+        </div>
+
+        <button type="button" class="nav-direct-row" onclick="navigateTo('gallery'); toggleMobileMenu(false)">
+          <span>Gallery</span>
+        </button>
+
+        <button type="button" class="nav-direct-row" style="border-bottom:none;" onclick="navigateTo('contact'); toggleMobileMenu(false)">
+          <span>Atelier &amp; Contact</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MAIN VIEWPORT CONTAINER (8 Complete Views)
+       ======================================================================== -->
+  <main>
+    <!-- ======================================================================
+         VIEW 1: HOME
+         ====================================================================== -->
+    <section id="view-home" class="view-section active">
+      <div class="hero-stage">
+        <div class="hero-grid-lines">
+          <div class="hero-grid-col"></div>
+          <div class="hero-grid-col"></div>
+          <div class="hero-grid-col"></div>
+          <div class="hero-grid-col"></div>
+        </div>
+        <div id="heroBgNumeral" class="hero-bg-numeral">26</div>
+        <div class="hero-top-meta">
+          <span id="heroTopLeftTag">/BESPOKE &amp; RTW &mdash; LOOKBOOK 2026</span>
+          <span id="heroTopRightTag">#STYLED FOR EXCELLENCE</span>
+        </div>
+
+        <div class="hero-main-grid">
+          <div class="hero-left-col">
+            <h1 id="heroTitleLeft" class="hero-split-title">
+              where<br/>
+              <span class="dash">&mdash;</span> elegance
+            </h1>
+            <p id="heroSlideSubtitle" class="body-sm" style="max-width: 310px;">
+              Explore curated pants-set collections, executive corporate suiting, and occasion couture crafted for modern leadership.
+            </p>
+          </div>
+
+          <div class="hero-portrait-wrap">
+            <div class="hero-portrait-frame">
+              <img 
+                id="heroMainImg"
+                src="Media/Pants.jpg" 
+                alt="Triumphant Umoren Ltd Signature Lookbook"
+                onerror="this.src='https://placehold.co/750x1000/F3EFEA/141413?text=Triumphant+Umoren'"
+              />
+              <div id="heroVideoBox" class="hero-video-placeholder">
+                <div class="hero-video-topbar">
+                  <span id="heroVideoTitleTag" class="eyebrow" style="background:rgba(22,21,20,0.72); padding:0.3rem 0.65rem; border-radius:999px;">SIGNATURE PANTS SETS REEL</span>
+                  <button type="button" class="filter-pill" style="background:rgba(22,21,20,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2);" onclick="toggleHeroVideo()">
+                    Close &times;
+                  </button>
+                </div>
+
+                <video
+                  id="heroReelVideo"
+                  src=""
+                  controls
+                  playsinline
+                  loop
+                  preload="metadata"
+                  onerror="handleHeroVideoError()"
+                ></video>
+
+                <div id="heroVideoFallback" style="display:none; margin:auto;">
+                  <div class="video-play-ring">&#9654;</div>
+                  <h3 id="heroVideoFallbackTitle" class="heading-md" style="color:#fff;">Signature Pants Sets Reel</h3>
+                  <p id="heroVideoFallbackText" class="body-sm" style="color:#C7C2B8; margin-top:0.5rem;">
+                    Add your video file as <strong>Media/pants-reel.mp4</strong> (or update <code>videoSrc</code> in <code>heroSlides</code> inside <code>index.js</code>).
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="hero-tilted-badge">
+              <span id="heroBadgeNum" class="num">02</span>
+              <span id="heroBadgeLabel" class="lbl">Signature Looks &mdash; Pants Sets</span>
+            </div>
+          </div>
+
+          <div class="hero-right-col">
+            <h2 id="heroTitleRight" class="hero-split-title">
+              commands<br/>
+              <span class="dash">&mdash;</span> presence
+            </h2>
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+              <button class="filter-pill" onclick="toggleHeroVideo()" id="heroVideoToggleBtn">
+                &#9654; Video Reel Placeholder
+              </button>
+            </div>
+            <div class="hero-vertical-rail">
+              Modern Tailoring &mdash; Triumphant Umoren
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-bottom-bar">
+          <div class="hero-pager-group">
+            <span id="heroCounterText" style="font-family:var(--font-mono); font-size:0.8rem; letter-spacing:0.18em;">01 / 03</span>
+            <button class="pager-circle-btn" onclick="stepHeroSlide(-1)" aria-label="Previous Slide">&larr;</button>
+            <button class="pager-circle-btn" onclick="stepHeroSlide(1)" aria-label="Next Slide">&rarr;</button>
+            <span id="heroSlideCategoryTag" class="eyebrow-muted" style="margin-left:0.4rem;">Category: Signature Pants Sets</span>
+          </div>
+          <div class="hero-cta-cluster">
+            <button class="btn btn-primary" onclick="navigateTo('collection')">
+              Shop Collection &rarr;
+            </button>
+            <button class="btn btn-terracotta" onclick="openBookingTab('bespoke')">
+              Request a Bespoke Order
+            </button>
+            <button class="btn btn-outline" onclick="openBookingTab('consultation')">
+              Book a Consultation
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.2 BRIEF BRAND INTRODUCTION / MANIFESTO -->
+      <div class="section-pad border-bottom">
+        <div class="container" style="max-width: 960px; text-align: center;">
+          <span class="eyebrow">01 &mdash; ABOUT TRIUMPHANT UMOREN LTD</span>
+          <h2 class="heading-lg" style="margin-top: 1.25rem;">
+            Raising a Generation of Confident, Purpose-Driven Creatives Through Fashion &amp; Faith.
+          </h2>
+          <p class="body-lead" style="margin-top: 1.5rem;">
+            Triumphant Umoren Ltd is a fashion and creative education brand committed to raising a generation of creatives who are confident, purpose-driven, and equipped to make meaningful impact.
+          </p>
+          <p class="body-sm" style="margin-top: 1rem; max-width: 820px; margin-left: auto; margin-right: auto;">
+            Through fashion, education, and the transformative power of God&rsquo;s love, we create garments that inspire healing, dignity, and confidence while equipping aspiring fashion creatives with practical skills and excellence in their craft. We are building a global legacy that extends beyond clothing &mdash; creating platforms, schools, and institutions that restore purpose, develop creative capacity, and transform lives.
+          </p>
+          <div class="grid-3 border-top" style="margin-top: 3.5rem; padding-top: 2.75rem; text-align: center;">
+            <div>
+              <p class="heading-md">Healing Garments</p>
+              <p class="eyebrow-muted" style="margin-top: 0.35rem;">Bespoke, Corporate &amp; Pants Sets</p>
+            </div>
+            <div>
+              <p class="heading-md">Creative Education</p>
+              <p class="eyebrow-muted" style="margin-top: 0.35rem;">Beginners &amp; Intermediate Cohorts</p>
+            </div>
+            <div>
+              <p class="heading-md">Bezaleel Community</p>
+              <p class="eyebrow-muted" style="margin-top: 0.35rem;">8 Miles, Calabar &bull; Global Legacy</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.3 FEATURED / CURRENT COLLECTION (PANTS SETS) -->
+      <div class="section-pad border-bottom" style="background-color: var(--bg-surface);">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <span class="eyebrow">02 &mdash; CURRENT RELEASE</span>
+              <h2 class="heading-lg" style="margin-top: 0.5rem;">Featured Pants-Set Collection</h2>
+            </div>
+            <button class="btn-text" onclick="navigateTo('collection')">
+              Explore All Pants Sets &rarr;
+            </button>
+          </div>
+          <div id="homeFeaturedGrid" class="grid-3"></div>
+        </div>
+      </div>
+
+      <!-- 1.4 KEY SERVICES & BESPOKE HIGHLIGHTS -->
+      <div class="section-pad border-bottom">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <span class="eyebrow">03 &mdash; KEY SERVICES &amp; OFFERS</span>
+              <h2 class="heading-lg" style="margin-top: 0.5rem;">Six Pillars of Craft, Consultation &amp; Education</h2>
+            </div>
+            <button class="btn-text" onclick="navigateTo('services')">
+              View Full Service Directory &rarr;
+            </button>
+          </div>
+          <div class="grid-3">
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow">01 / BESPOKE &amp; CORPORATE</span>
+                <h3 class="heading-md" style="margin-top: 0.75rem;">Bespoke, Custom &amp; Corporate Wear</h3>
+                <p class="body-sm" style="margin-top: 0.85rem;">
+                  Custom-drafted corporate wear (trousers, skirts, gowns, shirts, blazers, complete suits, pants suits, and skirt suits) and bespoke occasion wear designed to inspire healing, dignity, and confidence.
+                </p>
+              </div>
+              <button class="btn btn-outline" style="align-self:flex-start;" onclick="openBookingTab('bespoke')">
+                Request Bespoke Order &rarr;
+              </button>
+            </div>
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow">02 / CONSULTATION &amp; COLLECTIONS</span>
+                <h3 class="heading-md" style="margin-top: 0.75rem;">Fashion Consultation &amp; RTW Collections</h3>
+                <p class="body-sm" style="margin-top: 0.85rem;">
+                  Personalized 1-on-1 fashion consultation and Ready-to-Wear clothing collections—currently headlined by our signature tailored Pants-Set Collection.
+                </p>
+              </div>
+              <button class="btn btn-outline" style="align-self:flex-start;" onclick="openBookingTab('consultation')">
+                Book a Consultation &rarr;
+              </button>
+            </div>
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow">03 / EDUCATION &amp; TUTORING</span>
+                <h3 class="heading-md" style="margin-top: 0.75rem;">Fashion Education &amp; Academy Tutoring</h3>
+                <p class="body-sm" style="margin-top: 0.85rem;">
+                  Structured Beginners and Intermediate programmes at Triumphant Umoren Fashion Academy in Calabar, alongside professional tutoring for partner fashion academies and institutions.
+                </p>
+              </div>
+              <button class="btn btn-outline" style="align-self:flex-start;" onclick="navigateTo('academy')">
+                Explore Fashion Academy &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.5 MEET THE PRESIDENT PREVIEW -->
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container">
+          <div class="asymmetric-split">
+            <div style="position:relative; border-radius:var(--radius-lg); overflow:hidden; aspect-ratio:4/5; border:1px solid var(--hairline-strong); box-shadow:var(--shadow-soft);">
+              <img 
+                src="Media/President.jpg" 
+                alt="President of Triumphant Umoren Ltd"
+                style="width:100%; height:100%; object-position:top;"
+              />
+              <!-- <span class="slot-tag">[PRESIDENT PORTRAIT PLACEHOLDER]</span> -->
+            </div>
+            <div>
+              <span class="eyebrow">04 &mdash; LEADERSHIP</span>
+              <h2 class="heading-lg" style="margin-top: 0.65rem;">Meet the President</h2>
+              <p class="eyebrow-muted" style="margin-top: 0.4rem; color: var(--accent-terracotta);">
+                Triumphant Umoren &mdash; Founder, President &amp; Lead Educator (Calabar, Nigeria)
+              </p>
+              <blockquote style="font-family:var(--font-serif); font-style:italic; font-size:clamp(1.4rem, 2.2vw, 1.95rem); line-height:1.35; margin-top:1.5rem; color:var(--ink);">
+                &ldquo;Fashion is more than clothing; it is a language, a platform, and a vehicle for transformation.&rdquo;
+              </blockquote>
+              <p class="body-sm" style="margin-top: 1.25rem; max-width: 620px;">
+                Triumphant Umoren is a fashion designer, entrepreneur, and educator based in Calabar, Nigeria. Founder of Triumphant Umoren Limited, she has built a fashion brand and academy dedicated to equipping the next generation of creatives with skill, identity, and excellence. She is also the founder of Bezaleel, a creative community under Triumphant Umoren Limited, where creatives gather to seek divine direction for their work.
+              </p>
+              <div style="margin-top: 2rem; display:flex; flex-wrap:wrap; gap:1rem;">
+                <button class="btn btn-primary" onclick="navigateTo('president')">
+                  Read Full Profile &rarr;
+                </button>
+                <button class="btn btn-outline" onclick="navigateTo('about')">
+                  Our House Story
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 2: ABOUT US
+         ====================================================================== -->
+    <section id="view-about" class="view-section">
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container" style="max-width: 920px; text-align: center;">
+          <span class="eyebrow">/ABOUT US &mdash; TRIUMPHANT UMOREN LTD</span>
+          <h1 class="heading-xl" style="margin-top: 0.85rem;">
+            Garments That Inspire Healing, Dignity &amp; Confidence.
+          </h1>
+          <p class="body-lead" style="margin-top: 1.25rem;">
+            Triumphant Umoren Ltd is a fashion and creative education brand committed to raising a generation of creatives who are confident, purpose-driven, and equipped to make meaningful impact.
+          </p>
+        </div>
+      </div>
+
+      <div class="section-pad border-bottom">
+        <div class="container asymmetric-split">
+          <div>
+            <span class="eyebrow">01 / ABOUT THE BRAND</span>
+            <h2 class="heading-lg" style="margin-top: 0.65rem;">Building a Global Legacy Beyond Clothing</h2>
+            <p class="body-sm" style="margin-top: 1.25rem;">
+              <strong>Triumphant Umoren Ltd</strong> is a fashion and creative education brand committed to raising a generation of creatives who are confident, purpose-driven, and equipped to make meaningful impact.
+            </p>
+            <p class="body-sm" style="margin-top: 1rem;">
+              Through fashion, education, and the transformative power of God&rsquo;s love, we create garments that inspire healing, dignity, and confidence while equipping aspiring fashion creatives with practical skills and excellence in their craft.
+            </p>
+            <p class="body-sm" style="margin-top: 1rem;">
+              We are building a global legacy that extends beyond clothing &mdash; creating platforms, schools, and institutions that restore purpose, develop creative capacity, and transform lives.
+            </p>
+          </div>
+          <div style="position:relative; border-radius:var(--radius-lg); overflow:hidden; aspect-ratio:16/11; border:1px solid var(--hairline-strong);">
+            <img src="Media/Banner.jpg" alt="Atelier Story" style="width:100%; height:100%;" />
+            <!-- <span class="slot-tag">[BRAND STORY IMAGE PLACEHOLDER]</span> -->
+          </div>
+        </div>
+      </div>
+
+      <div class="section-pad border-bottom" style="background-color: var(--bg-surface);">
+        <div class="container">
+          <div style="text-align:center; max-width:680px; margin:0 auto 3.5rem;">
+            <span class="eyebrow">02 / FOUNDATIONAL PILLARS</span>
+            <h2 class="heading-lg" style="margin-top:0.5rem;">Vision, Mission &amp; Key Services</h2>
+          </div>
+          <div class="grid-3">
+            <div class="arch-card" style="background-color: var(--bg-ivory);">
+              <div>
+                <span class="eyebrow">OUR VISION</span>
+                <h3 class="heading-md" style="margin-top:0.75rem;">Transforming Nations Through Fashion &amp; Faith</h3>
+                <p class="body-sm" style="margin-top:0.85rem;">
+                  To build a global legacy of healed, purpose-driven creatives transforming nations through fashion and faith.
+                </p>
+              </div>
+            </div>
+            <div class="arch-card" style="background-color: var(--bg-ivory);">
+              <div>
+                <span class="eyebrow">OUR MISSION</span>
+                <h3 class="heading-md" style="margin-top:0.75rem;">Healing Garments, Education &amp; Enterprise</h3>
+                <p class="body-sm" style="margin-top:0.85rem;">
+                  We create healing garments, train fashion creatives, and carry God&rsquo;s love into cities through education and enterprise.
+                </p>
+              </div>
+            </div>
+            <div class="arch-card" style="background-color: var(--bg-ivory);">
+              <div>
+                <span class="eyebrow">KEY SERVICES</span>
+                <h3 class="heading-md" style="margin-top:0.75rem;">Our Core Offerings</h3>
+                <ul class="body-sm" style="margin-top:0.85rem; display:flex; flex-direction:column; gap:0.4rem;">
+                  <li>&bull; Bespoke &amp; Custom Clothing</li>
+                  <li>&bull; Corporate Wear</li>
+                  <li>&bull; Fashion Consultation</li>
+                  <li>&bull; Fashion Education &amp; Training</li>
+                  <li>&bull; Fashion Academy Tutoring</li>
+                  <li>&bull; Ready-to-Wear / Clothing Collections</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-pad">
+        <div class="container asymmetric-split">
+          <div style="position:relative; border-radius:var(--radius-lg); overflow:hidden; aspect-ratio:4/5; border:1px solid var(--hairline-strong);">
+            <img src="Media/President.jpg" alt="President Triumphant Umoren" style="width:100%; height:100%; object-position:top;" />
+            <span class="slot-tag"></span>
+          </div>
+          <div>
+            <span class="eyebrow">03 / MEET THE PRESIDENT</span>
+            <h2 class="heading-lg" style="margin-top:0.6rem;">Triumphant Umoren</h2>
+            <p class="eyebrow-muted" style="margin-top:0.35rem; color:var(--accent-terracotta);">
+              President &amp; Visionary, Triumphant Umoren Limited &bull; Founder of Bezaleel
+            </p>
+            <p class="body-sm" style="margin-top:1.25rem;">
+              Triumphant Umoren is a fashion designer, entrepreneur, and educator based in Calabar, Nigeria. Founder of Triumphant Umoren Limited, she has built a fashion brand and academy dedicated to equipping the next generation of creatives with skill, identity, and excellence. She is also the founder of Bezaleel, a creative community under Triumphant Umoren Limited, where creatives gather to seek divine direction for their work.
+            </p>
+            <div style="margin-top:2rem;">
+              <button class="btn btn-primary" onclick="navigateTo('president')">
+                Read More &rarr; Dedicated President&rsquo;s Page
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 3: DEDICATED PRESIDENT'S PAGE
+         ====================================================================== -->
+    <section id="view-president" class="view-section">
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container">
+          <button class="btn-text" onclick="navigateTo('about')" style="margin-bottom: 2rem;">
+            &larr; Back to About Us
+          </button>
+          <div class="asymmetric-split" style="align-items: flex-start;">
+            <div style="position:relative; border-radius:var(--radius-lg); overflow:hidden; aspect-ratio:4/5; border:1px solid var(--hairline-strong); box-shadow:var(--shadow-elevated);">
+              <img src="Media/President.jpg" alt="Triumphant Umoren Executive Portrait" style="width:100%; height:100%; object-position:top;" />
+              <!-- <span class="slot-tag">[DEDICATED PRESIDENT PORTRAIT SLOT]</span> -->
+            </div>
+            <div>
+              <span class="eyebrow">EXECUTIVE LEADERSHIP PROFILE</span>
+              <h1 class="heading-xl" style="margin-top:0.5rem;">Triumphant Umoren</h1>
+              <p class="eyebrow-muted" style="margin-top:0.5rem; color:var(--accent-terracotta);">
+                President &amp; Visionary, Triumphant Umoren Limited &bull; Founder of Bezaleel &bull; Calabar, Nigeria
+              </p>
+              <div class="arch-card" style="margin-top:1.75rem; padding:1.5rem 1.85rem; background-color:var(--bg-surface);">
+                <span class="eyebrow">CORE CONVICTION</span>
+                <p style="font-family:var(--font-serif); font-style:italic; font-size:1.5rem; line-height:1.35;">
+                  &ldquo;Fashion is more than clothing; it is a language, a platform, and a vehicle for transformation.&rdquo;
+                </p>
+              </div>
+              <p class="body-sm" style="margin-top:1.5rem;">
+                Triumphant Umoren is a fashion designer, entrepreneur, and educator based in Calabar, Cross River State, Nigeria. She is the President and Visionary behind Triumphant Umoren Limited, a fashion brand dedicated to creating garments that inspire healing, dignity, and confidence in those who wear them.
+              </p>
+              <p class="body-sm" style="margin-top:1rem;">
+                What began in 2020 as T-tee's Design has grown over six years into a full creative enterprise, officially rebranded as Triumphant Umoren Limited in 2026. With a background in Dentistry from the University of Calabar and a professional certification in fashion from Tisha Nigeria Fashion Academy (TINIFA), earned in March 2026, Triumphant brings a rare combination of precision, discipline, and creativity to everything she does. Her ability to successfully complete her fashion training alongside her medical programme is a testament to her dedication and her conviction that purpose is not confined to a single path.
+              </p>
+              <p class="body-sm" style="margin-top:1rem;">
+                Since graduating, she has gone on to tutor at the same academy she trained in, has successfully built her own brand, and has trained ten apprentices who are now finding their footing in the industry.
+              </p>
+              <p class="body-sm" style="margin-top:1rem;">
+                Beyond designing, Triumphant is deeply invested in raising the next generation of fashion creatives. Through Triumphant Umoren Fashion Academy, she provides structured, hands-on training that equips young designers not just with skills, but with identity, confidence, and a standard of excellence that sets them apart in the industry. She is also the founder of Bezaleel, a creative community under Triumphant Umoren Limited, where creatives gather to wait upon God for direction and blueprints for their work.
+              </p>
+              <p class="body-sm" style="margin-top:1rem;">
+                Her work is rooted in the belief that fashion is more than clothing; it is a language, a platform, and a vehicle for transformation.
+              </p>
+              <div style="margin-top:2rem; display:flex; flex-wrap:wrap; gap:0.85rem;">
+                <button class="btn btn-primary" onclick="openBookingTab('consultation', 'Executive Consultation with the President')">
+                  Book Consultation with the President
+                </button>
+                <button class="btn btn-outline" onclick="openBookingTab('general', 'Speaking / Guest Tutoring / Bezaleel Enquiry')">
+                  Invite for Speaking / Institutional Tutoring
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-pad">
+        <div class="container">
+          <div class="grid-3">
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow">01 / ENTERPRISE EVOLUTION (2020 &ndash; 2026)</span>
+                <h3 class="heading-md" style="margin-top:0.65rem;">From T-tee&rsquo;s Design to Triumphant Umoren Ltd</h3>
+                <ul class="body-sm" style="margin-top:1rem; display:flex; flex-direction:column; gap:0.55rem;">
+                  <li>&bull; <strong>2020:</strong> Founded T-tee&rsquo;s Design in Calabar, Cross River State.</li>
+                  <li>&bull; <strong>2026 Rebrand:</strong> Expanded over six years into a full creative enterprise and officially rebranded as Triumphant Umoren Limited.</li>
+                  <li>&bull; <strong>Signature Offerings:</strong> Creating healing garments across bespoke clothing, corporate wear, and ready-to-wear pants sets.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow">02 / PRECISION, DISCIPLINE &amp; PEDAGOGY</span>
+                <h3 class="heading-md" style="margin-top:0.65rem;">University of Calabar &amp; TINIFA</h3>
+                <ul class="body-sm" style="margin-top:1rem; display:flex; flex-direction:column; gap:0.55rem;">
+                  <li>&bull; <strong>Academic Rigour:</strong> Background in Dentistry from the University of Calabar completed alongside intensive fashion training.</li>
+                  <li>&bull; <strong>March 2026 Certification:</strong> Earned professional certification in fashion from Tisha Nigeria Fashion Academy (TINIFA).</li>
+                  <li>&bull; <strong>Institutional Tutor:</strong> Retained to tutor at TINIFA while leading Triumphant Umoren Fashion Academy.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow">03 / MENTORSHIP &amp; BEZALEEL COMMUNITY</span>
+                <h3 class="heading-md" style="margin-top:0.65rem;">Raising Purpose-Driven Creatives</h3>
+                <ul class="body-sm" style="margin-top:1rem; display:flex; flex-direction:column; gap:0.55rem;">
+                  <li>&bull; <strong>10+ Apprentices Trained:</strong> Successfully mentored ten apprentices who are now finding their footing in the fashion industry.</li>
+                  <li>&bull; <strong>Founder of Bezaleel:</strong> A creative community under Triumphant Umoren Limited where creatives gather to wait upon God for direction and blueprints for their work.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 4: SERVICES
+         ====================================================================== -->
+    <section id="view-services" class="view-section">
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container" style="max-width: 880px; text-align: center;">
+          <span class="eyebrow">04 &mdash; SERVICES DIRECTORY</span>
+          <h1 class="heading-xl" style="margin-top:0.75rem;">Healing Garments, Consultation &amp; Creative Education</h1>
+          <p class="body-lead" style="margin-top:1.15rem;">
+            Through fashion, education, and enterprise, Triumphant Umoren Ltd delivers six core pillars of bespoke craftsmanship, ready-to-wear collections, and structured training.
+          </p>
+        </div>
+      </div>
+
+      <div class="section-pad">
+        <div class="container" style="display:flex; flex-direction:column; gap:4rem;">
+          <div class="grid-2">
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow">01 / CORPORATE WEAR &amp; BESPOKE SUITING</span>
+                <h2 class="heading-lg" style="margin-top:0.5rem;">Corporate Wear</h2>
+                <p class="body-sm" style="margin-top:0.85rem;">
+                  Tailored for boardrooms, executive summits, academic leadership, and daily professional dignity:
+                </p>
+                <div class="garment-tag-grid" style="margin-top:1.5rem;">
+                  <div class="garment-tag">Tailored Trousers</div>
+                  <div class="garment-tag">Corporate Skirts</div>
+                  <div class="garment-tag">Structured Gowns</div>
+                  <div class="garment-tag">Executive Shirts</div>
+                  <div class="garment-tag">Single &amp; Double Blazers</div>
+                  <div class="garment-tag">Complete 2 &amp; 3-Piece Suits</div>
+                  <div class="garment-tag">Signature Pants Suits</div>
+                  <div class="garment-tag">Tailored Skirt Suits</div>
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="openBookingTab('bespoke', 'Bespoke Corporate Wear (Suit / Pants Suit)')">
+                Commission Corporate Wear &rarr;
+              </button>
+            </div>
+
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow">02 / BESPOKE &amp; CUSTOM CLOTHING</span>
+                <h2 class="heading-lg" style="margin-top:0.5rem;">Occasion &amp; Custom Couture</h2>
+                <p class="body-sm" style="margin-top:0.85rem;">
+                  Custom garments crafted to inspire healing, dignity, and confidence across life&rsquo;s milestone celebrations:
+                </p>
+                <div class="garment-tag-grid" style="margin-top:1.5rem;">
+                  <div class="garment-tag">Weddings &amp; Bridal Reception</div>
+                  <div class="garment-tag">VIP Party Ensembles</div>
+                  <div class="garment-tag">Upscale Social Gatherings</div>
+                  <div class="garment-tag">Sculpted Dinner Dresses</div>
+                  <div class="garment-tag">Milestone Anniversary Couture</div>
+                  <div class="garment-tag">Red-Carpet &amp; Gala Attire</div>
+                </div>
+              </div>
+              <button class="btn btn-terracotta" onclick="openBookingTab('bespoke', 'Bespoke Occasion / Wedding / Dinner Wear')">
+                Commission Occasion Couture &rarr;
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="arch-card" style="background-color: var(--bg-paper);">
+              <div>
+                <span class="eyebrow">03 / ADVISORY</span>
+                <h3 class="heading-md" style="margin-top:0.65rem;">Fashion Consultation</h3>
+                <p class="body-sm" style="margin-top:0.85rem;">
+                  Personalized 1-on-1 wardrobe planning, body-type diagnostics, fabric selection, and custom silhouette styling.
+                </p>
+              </div>
+              <button class="btn btn-outline" onclick="openBookingTab('consultation', '1-on-1 Fashion & Wardrobe Consultation')">
+                Book Consultation &rarr;
+              </button>
+            </div>
+            <div class="arch-card" style="background-color: var(--bg-paper);">
+              <div>
+                <span class="eyebrow">04 / TRAINING CENTRE</span>
+                <h3 class="heading-md" style="margin-top:0.65rem;">Fashion Education &amp; Training</h3>
+                <p class="body-sm" style="margin-top:0.85rem;">
+                  Structured Beginners and Intermediate batch programmes at our 8 Miles, Calabar campus, with Starter Kits and course manuals.
+                </p>
+              </div>
+              <button class="btn btn-outline" onclick="navigateTo('academy')">
+                View Curriculum &rarr;
+              </button>
+            </div>
+            <div class="arch-card" style="background-color: var(--bg-paper);">
+              <div>
+                <span class="eyebrow">05 / ACADEMY TUTORING</span>
+                <h3 class="heading-md" style="margin-top:0.65rem;">Fashion Academy Tutoring</h3>
+                <p class="body-sm" style="margin-top:0.85rem;">
+                  Hands-on studio instruction and professional guest tutoring for partner fashion academies and institutions (including TINIFA).
+                </p>
+              </div>
+              <button class="btn btn-outline" onclick="openBookingTab('consultation', 'Institutional Tutoring for Partner Fashion Academy')">
+                Enquire for Institution &rarr;
+              </button>
+            </div>
+            <div class="arch-card" style="background-color: var(--bg-paper);">
+              <div>
+                <span class="eyebrow">06 / COLLECTIONS</span>
+                <h3 class="heading-md" style="margin-top:0.65rem;">Ready-to-Wear / Collections</h3>
+                <p class="body-sm" style="margin-top:0.85rem;">
+                  Curated clothing collections currently featuring our signature Pants-Set Collection, engineered to scale into full seasonal RTW lines.
+                </p>
+              </div>
+              <button class="btn btn-outline" onclick="navigateTo('collection')">
+                Shop Collection &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 5: COLLECTION
+         ====================================================================== -->
+    <section id="view-collection" class="view-section">
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container">
+          <div class="section-header-split" style="margin-bottom:0;">
+            <div>
+              <span class="eyebrow">05 &mdash; SHOP THE COLLECTION</span>
+              <h1 class="heading-xl" style="margin-top:0.5rem;">Signature Pants Sets &amp; Ready-to-Wear</h1>
+              <p class="body-sm" style="margin-top:0.75rem; max-width:600px;">
+                Order our current Pants-Set Collection via direct <strong>Bank-Transfer Checkout</strong> with instant receipt upload or request custom sizing.
+              </p>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:0.75rem;">
+              <div class="filter-bar">
+                <button class="filter-pill active" data-col-btn="all" onclick="filterCollection('all')">All Pieces</button>
+                <button class="filter-pill" data-col-btn="pants-sets" onclick="filterCollection('pants-sets')">Current Drop: Pants Sets</button>
+                <button class="filter-pill" data-col-btn="rtw" onclick="filterCollection('rtw')">Ready-to-Wear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-pad">
+        <div class="container">
+          <div id="collectionGrid" class="grid-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 6: FASHION ACADEMY
+         ====================================================================== -->
+    <section id="view-academy" class="view-section">
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container" style="max-width:920px; text-align:center;">
+          <span class="eyebrow">06 &mdash; TRIUMPHANT UMOREN FASHION ACADEMY &bull; 8 MILES, CALABAR</span>
+          <h1 class="heading-xl" style="margin-top:0.75rem;">Structured Centre for Creative Learning &amp; Craft Excellence</h1>
+          <p class="body-lead" style="margin-top:1.25rem;">
+            Triumphant Umoren Fashion Academy is a structured centre for creative learning, dedicated to equipping aspiring fashion designers and tailors with the skills, knowledge, and confidence required to thrive in the fashion industry.
+          </p>
+          <p class="body-sm" style="margin-top:0.9rem; max-width:780px; margin-left:auto; margin-right:auto;">
+            Rooted in excellence and a passion for craft, the Academy offers hands-on, practical training guided by experienced industry professionals. The Academy currently offers <strong>Beginners</strong> and <strong>Intermediate</strong> level programmes. <strong>Advanced courses</strong> are scheduled to commence in the following academic year, and <strong>Virtual training</strong> will commence in 2027.
+          </p>
+        </div>
+      </div>
+
+      <div class="section-pad border-bottom" style="background-color: var(--bg-surface);">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <span class="eyebrow">01 / AVAILABLE PROGRAMMES &amp; SYLLABUS</span>
+              <h2 class="heading-lg" style="margin-top:0.5rem;">Topics Covered Across Our Cohorts</h2>
+            </div>
+            <button class="btn btn-primary" onclick="document.getElementById('academyWaitlistCard').scrollIntoView({ behavior: 'smooth' })">
+              Enrol / Register Interest &rarr;
+            </button>
+          </div>
+          <div class="grid-2" style="align-items: flex-start;">
+            <div class="arch-card">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                  <span class="eyebrow">PROGRAMME 01 &bull; FOUNDATION</span>
+                  <span class="filter-pill active" style="padding:0.3rem 0.75rem; font-size:0.64rem;">Starter Kit + Manual Included</span>
+                </div>
+                <h3 class="heading-lg" style="margin-top:0.65rem;">Beginners Course</h3>
+                <p class="body-sm" style="margin-top:0.5rem;">
+                  A comprehensive 7-module practical foundation taking students from sewing machine mastery and accurate tape reading to free-hand dressmaking and professional packaging.
+                </p>
+                <div class="curriculum-module-list">
+                  <div class="curriculum-module-item">
+                    <p class="curriculum-module-title">1. Introduction to Fashion &amp; Tailoring</p>
+                    <div class="curriculum-subtopics">
+                      <span>&bull; Fashion and tailoring overview</span>
+                      <span>&bull; Categories in fashion</span>
+                      <span>&bull; Terminologies in fashion and tailoring</span>
+                    </div>
+                  </div>
+                  <div class="curriculum-module-item">
+                    <p class="curriculum-module-title">2. Sewing Machines and Tools</p>
+                    <div class="curriculum-subtopics">
+                      <span>&bull; Types, parts and functions of sewing machines</span>
+                      <span>&bull; Machine set-up and other required tools</span>
+                    </div>
+                  </div>
+                  <div class="curriculum-module-item">
+                    <p class="curriculum-module-title">3. Measurement</p>
+                    <div class="curriculum-subtopics">
+                      <span>&bull; Understanding body types</span>
+                      <span>&bull; Tape reading</span>
+                      <span>&bull; Taking accurate body measurements</span>
+                    </div>
+                  </div>
+                  <div class="curriculum-module-item">
+                    <p class="curriculum-module-title">4. Darts, Zippers, Fastening &amp; Ironing</p>
+                    <div class="curriculum-subtopics">
+                      <span>&bull; Types and importance of darts and zippers</span>
+                      <span>&bull; Dart placements &amp; zipper installation</span>
+                      <span>&bull; Types of fastening and appropriate use</span>
+                      <span>&bull; Ironing techniques</span>
+                    </div>
+                  </div>
+                  <div class="curriculum-module-item">
+                    <p class="curriculum-module-title">5. Fabrics</p>
+                    <div class="curriculum-subtopics">
+                      <span>&bull; Fabric types</span>
+                      <span>&bull; Colour blends and theories</span>
+                    </div>
+                  </div>
+                  <div class="curriculum-module-item">
+                    <p class="curriculum-module-title">6. Free Hand Dress Making</p>
+                    <div class="curriculum-subtopics">
+                      <span>&bull; Stitches and types</span>
+                      <span>&bull; Basic skirts</span>
+                      <span>&bull; Basic top and sleeve types</span>
+                      <span>&bull; Bubu and shift dresses</span>
+                    </div>
+                  </div>
+                  <div class="curriculum-module-item">
+                    <p class="curriculum-module-title">7. Garment Finishing &amp; Packaging</p>
+                    <div class="curriculum-subtopics">
+                      <span>&bull; Neat internal finishing, pressing standards, and client-ready garment presentation</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;" onclick="prefillAcademyCourse('Beginners Course (In-Person Cohort — Calabar)')">
+                Apply for Beginners Course &rarr;
+              </button>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:2rem;">
+              <div class="arch-card">
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <span class="eyebrow">PROGRAMME 02 &bull; TECHNICAL ADVANCEMENT</span>
+                    <span class="filter-pill active" style="padding:0.3rem 0.75rem; font-size:0.64rem;">Starter Kit + Manual Included</span>
+                  </div>
+                  <h3 class="heading-lg" style="margin-top:0.65rem;">Intermediate Course</h3>
+                  <p class="body-sm" style="margin-top:0.5rem;">
+                    A rigorous 5-module programme centered on architectural pattern drafting, style interpretation, contour manipulation, structured blazers, and couture embellishment.
+                  </p>
+                  <div class="curriculum-module-list">
+                    <div class="curriculum-module-item">
+                      <p class="curriculum-module-title">1. Introduction to Pattern Drafting</p>
+                      <div class="curriculum-subtopics">
+                        <span>&bull; Types of patterns</span>
+                        <span>&bull; Half and full-scale bodice block</span>
+                        <span>&bull; Sleeve block, Shirt block &amp; Pant block</span>
+                      </div>
+                    </div>
+                    <div class="curriculum-module-item">
+                      <p class="curriculum-module-title">2. Style Interpretation</p>
+                      <div class="curriculum-subtopics">
+                        <span>&bull; Types of necklines, sleeves and hem styling</span>
+                        <span>&bull; Types of skirts and tops</span>
+                        <span>&bull; Types of pants</span>
+                      </div>
+                    </div>
+                    <div class="curriculum-module-item">
+                      <p class="curriculum-module-title">3. Pattern Alterations</p>
+                      <div class="curriculum-subtopics">
+                        <span>&bull; Dart manipulation</span>
+                        <span>&bull; Cowl, twist and wrap designs</span>
+                        <span>&bull; Flares &amp; Contours</span>
+                      </div>
+                    </div>
+                    <div class="curriculum-module-item">
+                      <p class="curriculum-module-title">4. Blazers</p>
+                      <div class="curriculum-subtopics">
+                        <span>&bull; Structured corporate blazer drafting, interfacing, lapels, and tailored assembly</span>
+                      </div>
+                    </div>
+                    <div class="curriculum-module-item">
+                      <p class="curriculum-module-title">5. Embellishment</p>
+                      <div class="curriculum-subtopics">
+                        <span>&bull; Types of embellishments</span>
+                        <span>&bull; Different embellishing techniques</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <button class="btn btn-terracotta" style="width:100%;" onclick="prefillAcademyCourse('Intermediate Course (In-Person Cohort — Calabar)')">
+                  Apply for Intermediate Course &rarr;
+                </button>
+              </div>
+
+              <div class="grid-2" style="gap:1.25rem;">
+                <div class="arch-card" style="padding:1.75rem; background-color:var(--bg-paper);">
+                  <div>
+                    <span class="eyebrow">COMING NEXT ACADEMIC YEAR</span>
+                    <h4 class="heading-md" style="margin-top:0.5rem;">Advanced Course</h4>
+                    <p class="body-sm" style="margin-top:0.65rem;">
+                      Advanced courses are scheduled to commence in the following academic year for graduates and seasoned tailors.
+                    </p>
+                  </div>
+                  <button class="btn-text" style="align-self:flex-start;" onclick="prefillAcademyCourse('Advanced Course (Next Academic Year Waitlist)')">
+                    Join Waitlist &rarr;
+                  </button>
+                </div>
+                <div class="arch-card" style="padding:1.75rem; background-color:var(--bg-paper);">
+                  <div>
+                    <span class="eyebrow">COMING SOON &mdash; 2027</span>
+                    <h4 class="heading-md" style="margin-top:0.5rem;">Virtual Training</h4>
+                    <p class="body-sm" style="margin-top:0.65rem;">
+                      Online programmes and virtual training will commence in 2027. Subscribe below to stay updated.
+                    </p>
+                  </div>
+                  <button class="btn-text" style="align-self:flex-start;" onclick="prefillAcademyCourse('2027 Virtual Training Waitlist')">
+                    Get 2027 Alerts &rarr;
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-pad border-bottom">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <span class="eyebrow">02 / PREVIOUS TRAINING &amp; PRACTICAL SESSIONS</span>
+              <h2 class="heading-lg" style="margin-top:0.5rem;">Hands-On Training at Our 8 Miles, Calabar Studio</h2>
+            </div>
+            <button class="btn-text" onclick="openBookingTab('consultation', 'Institutional Tutoring for Partner Fashion Academy')">
+              Book Institutional Guest Tutoring &rarr;
+            </button>
+          </div>
+          <div class="grid-4">
+            <div class="product-card">
+              <div class="product-media" style="aspect-ratio:4/3;">
+                <img src="Media/sleeve.jpg" alt="Pattern Drafting Lab" />
+                <!-- <span class="slot-tag">[ACADEMY PHOTO SLOT 01]</span> -->
+              </div>
+              <div class="product-body">
+                <h3 class="heading-md">Bodice, Sleeve &amp; Pant Blocks</h3>
+                <p class="body-sm">Full-scale pattern drafting and style interpretation practicals.</p>
+              </div>
+            </div>
+            <div class="product-card">
+              <div class="product-media" style="aspect-ratio:4/3;">
+                <img src="Media/Blazzer.jpg" alt="Cutting Table" />
+                <!-- <span class="slot-tag">[ACADEMY PHOTO SLOT 02]</span> -->
+              </div>
+              <div class="product-body">
+                <h3 class="heading-md">Blazer &amp; Contour Engineering</h3>
+                <p class="body-sm">Dart manipulation, wraps, flares, contours, and tailored blazers.</p>
+              </div>
+            </div>
+            <div class="product-card">
+              <div class="product-media" style="aspect-ratio:4/3;">
+                <img src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=700&q=80" alt="Finishing Critique" />
+                <!-- <span class="slot-tag">[ACADEMY PHOTO SLOT 03]</span> -->
+              </div>
+              <div class="product-body">
+                <h3 class="heading-md">Machine Setup &amp; Dressmaking</h3>
+                <p class="body-sm">Compulsory hands-on practicals from stitches to garment packaging.</p>
+              </div>
+            </div>
+            <div class="product-card">
+              <div class="product-media" style="aspect-ratio:4/3;">
+                <img src="Media/house.jpg" alt="Student Showcase" />
+                <!-- <span class="slot-tag">[ACADEMY PHOTO SLOT 04]</span> -->
+              </div>
+              <div class="product-body">
+                <h3 class="heading-md">Apprentice &amp; Partner Cohorts</h3>
+                <p class="body-sm">10+ apprentices trained alongside guest tutoring at TINIFA.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container" style="max-width: 940px;">
+          <div style="text-align:center; margin-bottom: 3rem;">
+            <span class="eyebrow">03 / ADMISSIONS &amp; POLICY CLARITY</span>
+            <h2 class="heading-lg" style="margin-top:0.5rem;">Frequently Asked Questions</h2>
+            <p class="body-sm" style="margin-top:0.65rem;">
+              Everything prospective applicants need to know regarding batch enrolment, materials, practicals, and policies at Triumphant Umoren Fashion Academy.
+            </p>
+          </div>
+          <div class="faq-list">
+            <div class="faq-item open">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>1. Where is the Academy located?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">8 Miles, Calabar, Cross River State, Nigeria.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>2. Do you offer online programmes?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">Virtual training will commence in 2027. Subscribe to our newsletter to stay updated.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>3. Can I join training at any time?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">No. Students are admitted in batches. Interested applicants must apply during an open enrolment period.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>4. Are part-time or weekend programmes available?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">No. Part-time and weekend programmes are not currently offered.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>5. Who provides fabrics and materials during training?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">Students are responsible for providing their own fabrics and accessories for practicals and projects. The Academy provides a Starter Kit and course manual at the beginning of the programme.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>6. Will I receive a sewing machine after training?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">No. A sewing machine is not included in or provided upon completion of the programme.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>7. Can a pregnant woman enrol?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">Yes. Pregnant women are welcome to enrol, provided they are in a condition suitable for participation in hands-on training.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>8. Are practical sessions mandatory?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">Yes. Practicals are a compulsory component of the programme and are essential to the student's learning and certification.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-question" onclick="toggleFaq(this)">
+                <span>9. Is there a refund policy?</span>
+                <span class="faq-toggle-icon">+</span>
+              </button>
+              <div class="faq-answer">The Academy operates a strict No Refunds Policy. All fees paid are non-refundable once enrolment has been processed.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-pad">
+        <div class="container">
+          <div id="academyWaitlistCard" class="arch-card" style="background-color:var(--bg-paper);">
+            <div style="max-width:740px; margin:0 auto; text-align:center;">
+              <span class="eyebrow">BATCH ENROLMENT &amp; 2027 VIRTUAL UPDATES</span>
+              <h3 class="heading-md" style="margin-top:0.5rem;">Register for Open Batch Enrolment or 2027 Virtual Training</h3>
+              <p class="body-sm" style="margin-top:0.5rem;">
+                Location: 8 Miles, Calabar, Cross River State, Nigeria. Receive notifications when the next batch enrolment window opens or when Virtual Training launches in 2027.
+              </p>
+              <form onsubmit="handleAcademySignup(event)" style="margin-top:1.75rem; display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0.85rem;">
+                <input type="text" name="name" required class="input-field" placeholder="Your Full Name *" />
+                <input type="text" name="contact" required class="input-field" placeholder="Email or WhatsApp *" />
+                <select id="academyTrackSelect" name="course" class="input-field">
+                  <option value="Beginners Course (In-Person Cohort — Calabar)">Beginners Course (8 Miles, Calabar)</option>
+                  <option value="Intermediate Course (In-Person Cohort — Calabar)">Intermediate Course (8 Miles, Calabar)</option>
+                  <option value="Advanced Course (Next Academic Year Waitlist)">Advanced Course (Commencing Next Academic Year)</option>
+                  <option value="2027 Virtual Training Waitlist">Virtual Training (Commencing in 2027)</option>
+                </select>
+                <button type="submit" class="btn btn-primary" style="grid-column: 1 / -1;">
+                  Submit Academy Interest &rarr;
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 7: GALLERY
+         ====================================================================== -->
+    <section id="view-gallery" class="view-section">
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container">
+          <span class="eyebrow">07 &mdash; VISUAL ARCHIVE</span>
+          <h1 class="heading-xl" style="margin-top:0.5rem;">House Lookbook &amp; Atelier Gallery</h1>
+          <div class="filter-bar" style="margin-top:1.75rem;">
+            <button class="filter-pill active" data-gal-btn="All" onclick="filterGallery('All')">All</button>
+            <button class="filter-pill" data-gal-btn="Bespoke" onclick="filterGallery('Bespoke')">Bespoke</button>
+            <button class="filter-pill" data-gal-btn="Corporate Wear" onclick="filterGallery('Corporate Wear')">Corporate Wear</button>
+            <button class="filter-pill" data-gal-btn="Pants Sets" onclick="filterGallery('Pants Sets')">Pants Sets</button>
+            <!-- <button class="filter-pill" data-gal-btn="Events" onclick="filterGallery('Events')">Events</button> -->
+            <!-- <button class="filter-pill" data-gal-btn="Behind the Scenes" onclick="filterGallery('Behind the Scenes')">Behind the Scenes</button> -->
+            <!-- <button class="filter-pill" data-gal-btn="Fashion Academy/Training" onclick="filterGallery('Fashion Academy/Training')">Fashion Academy/Training</button> -->
+            <!-- <button class="filter-pill" data-gal-btn="Brand/Team" onclick="filterGallery('Brand/Team')">Brand/Team</button> -->
+          </div>
+        </div>
+      </div>
+      <div class="section-pad">
+        <div class="container">
+          <div id="galleryGrid" class="grid-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 8: CONTACT & CLIENT ONBOARDING
+         ====================================================================== -->
+    <section id="view-contact" class="view-section">
+      <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
+        <div class="container">
+          <span class="eyebrow">08 &mdash; CONTACT &amp; CLIENT CONCIERGE</span>
+          <h1 class="heading-xl" style="margin-top:0.5rem;">Begin Your Commission or Consultation</h1>
+        </div>
+      </div>
+      <div class="section-pad">
+        <div class="container asymmetric-split" style="align-items:flex-start;">
+          <div style="display:flex; flex-direction:column; gap:1.5rem;">
+            <div class="arch-card" style="background-color: var(--bg-paper);">
+              <div>
+                <span class="eyebrow" style="color:var(--emerald);">DIRECT WHATSAPP CONCIERGE</span>
+                <h3 class="heading-md" style="margin-top:0.5rem;">Instant Atelier Desk</h3>
+                <p class="body-sm" style="margin-top:0.65rem;">
+                  Connect directly with our client team on WhatsApp for measurement assistance, fabric swatches, bespoke onboarding, or bank-transfer verification.
+                </p>
+              </div>
+              <button class="btn" style="background-color:var(--emerald); color:#fff;" onclick="triggerWhatsApp('Hello Triumphant Umoren Ltd, I would like to make an enquiry.')">
+                Chat on WhatsApp &rarr;
+              </button>
+            </div>
+            <div class="arch-card">
+              <div>
+                <span class="eyebrow-muted">CONTACT DETAILS &amp; LOCATION</span>
+                <p style="font-weight:600; margin-top:0.65rem;">concierge@triumphantumoren.com</p>
+                <p class="body-sm">+234 (0) 814 2282 502</p>
+                <p class="body-sm" style="margin-top:0.65rem;">
+                  <strong>Atelier &amp; Academy Location:</strong> 8 Miles, Calabar, Cross River State, Nigeria.
+                </p>
+              </div>
+              <div style="display:flex; gap:1rem; font-family:var(--font-mono); font-size:0.72rem; text-transform:uppercase;">
+                <a href="https://www.instagram.com/triumphantumorenofficial" target="_blank" onclick="showToast('Instagram', '@triumphantumorenofficial')">Instagram &nearr;</a>
+                <a href="https://www.facebook.com/share/1LhhwUW2CA/" target="_blank" onclick="showToast('Facebook', 'Triumphant Umoren Ltd')">Facebook &nearr;</a>
+                <!-- <a href="#" target="_blank" onclick="showToast('YouTube', 'Fashion Academy channel')">YouTube &nearr;</a> -->
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-card">
+            <div class="filter-bar" style="padding-bottom:1.5rem; border-bottom:1px solid var(--hairline);">
+              <button class="filter-pill active" id="tabBtn-bespoke" onclick="switchContactForm('bespoke')">
+                1. Bespoke Order Onboarding
+              </button>
+              <button class="filter-pill" id="tabBtn-consultation" onclick="switchContactForm('consultation')">
+                2. Book Consultation
+              </button>
+              <button class="filter-pill" id="tabBtn-general" onclick="switchContactForm('general')">
+                3. General Enquiry
+              </button>
+            </div>
+
+            <form id="form-bespoke" onsubmit="submitContactForm(event, 'Bespoke Order Onboarding')" style="display:flex; flex-direction:column; gap:1rem;">
+              <div class="form-grid-2">
+                <input type="text" required class="input-field" placeholder="Full Name *" />
+                <input type="tel" required class="input-field" placeholder="WhatsApp Phone Number *" />
+                <input type="email" required class="input-field" placeholder="Email Address *" />
+                <select id="bespokeServiceSelect" class="input-field">
+                  <option value="Bespoke Corporate Wear (Suit / Pants Suit)">Corporate Wear — Pants Suit / Complete Suit</option>
+                  <option value="Bespoke Corporate Skirt Suit / Gown / Blazer">Corporate Wear — Skirt Suit / Gown / Blazer</option>
+                  <option value="Bespoke Occasion / Wedding / Dinner Wear">Occasion Wear — Wedding / Dinner / Party</option>
+                  <option value="Custom-Measured Signature Pants Set">Custom-Measured Signature Pants Set</option>
+                </select>
+                <input type="date" required class="input-field" />
+                <select class="input-field">
+                  <option value="In-Studio Physical Fitting">In-Studio Physical Measurement</option>
+                  <option value="Guided Virtual Video Fitting">Guided Virtual Video Measurement</option>
+                  <option value="Supplying Existing Measurements">Supplying My Existing Measurements</option>
+                </select>
+              </div>
+              <textarea rows="4" class="input-field" placeholder="Tell us about your event or corporate wardrobe needs, colour preferences, and any Bust / Waist / Hip / Height measurements..."></textarea>
+              <button type="submit" class="btn btn-terracotta">
+                Submit Bespoke Onboarding Request &rarr;
+              </button>
+            </form>
+
+            <form id="form-consultation" onsubmit="submitContactForm(event, 'Consultation Booking')" style="display:none; flex-direction:column; gap:1rem;">
+              <div class="form-grid-2">
+                <input type="text" required class="input-field" placeholder="Full Name or Institution *" />
+                <input type="tel" required class="input-field" placeholder="WhatsApp Phone Number *" />
+                <select id="consultServiceSelect" class="input-field">
+                  <option value="1-on-1 Fashion & Wardrobe Consultation">1-on-1 Fashion &amp; Wardrobe Consultation</option>
+                  <option value="Bridal & Occasion Styling Consultation">Bridal &amp; Occasion Styling Consultation</option>
+                  <option value="Institutional Tutoring for Partner Fashion Academy">Institutional Tutoring for Partner Fashion Academy</option>
+                  <option value="Executive Consultation with the President">Executive Consultation with the President</option>
+                </select>
+                <input type="date" required class="input-field" />
+              </div>
+              <textarea rows="4" class="input-field" placeholder="Share your consultation goals or institutional training requirements..."></textarea>
+              <button type="submit" class="btn btn-primary">
+                Request Consultation Slot &rarr;
+              </button>
+            </form>
+
+            <form id="form-general" onsubmit="submitContactForm(event, 'General Enquiry')" style="display:none; flex-direction:column; gap:1rem;">
+              <div class="form-grid-2">
+                <input type="text" required class="input-field" placeholder="Full Name *" />
+                <input type="text" required class="input-field" placeholder="Email or Phone *" />
+              </div>
+              <input type="text" id="generalSubjectField" required class="input-field" placeholder="Subject *" />
+              <textarea rows="4" required class="input-field" placeholder="Your Message or Question *"></textarea>
+              <button type="submit" class="btn btn-primary">
+                Send Enquiry &rarr;
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         GLOBAL EDITORIAL NEWSLETTER SIGNUP SECTION
+         ====================================================================== -->
+    <section class="section-pad border-top" style="background-color: var(--bg-surface);">
+      <div class="container" style="max-width: 680px; text-align: center;">
+        <span class="eyebrow">/PRIVÉ DISPATCH</span>
+        <h2 class="heading-lg" style="margin-top:0.65rem;">Join the Triumphant Umoren List</h2>
+        <p class="body-sm" style="margin-top:0.85rem;">
+          Receive early access to new Signature Pants-Set releases, upcoming Ready-to-Wear launches, and Virtual Fashion Academy enrollment alerts.
+        </p>
+        <form onsubmit="handleNewsletter(event)" style="margin-top:2rem; display:flex; flex-wrap:wrap; gap:0.75rem; justify-content:center;">
+          <input type="email" required class="input-field" placeholder="Enter your email address" style="flex:1; min-width:240px; border-radius:var(--radius-pill); padding-left:1.5rem;" />
+          <button type="submit" class="btn btn-primary">Subscribe</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       FOOTER
+       ======================================================================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <p class="brand-logo">TRIUMPHANT UMOREN</p>
+          <p class="body-sm" style="margin-top:1rem; max-width:340px;">
+            Fashion and creative education brand based at 8 Miles, Calabar, Cross River State, Nigeria &mdash; creating healing garments, training fashion creatives, and building a global legacy through fashion and faith.
+          </p>
+        </div>
+        <div>
+          <span class="eyebrow-muted">NAVIGATION</span>
+          <div class="footer-links">
+            <button onclick="navigateTo('home')">Home</button>
+            <button onclick="navigateTo('about')">About Us</button>
+            <button onclick="navigateTo('president')">The President</button>
+            <button onclick="navigateTo('services')">Services</button>
+          </div>
+        </div>
+        <div>
+          <span class="eyebrow-muted">CATALOG &amp; ACADEMY</span>
+          <div class="footer-links">
+            <button onclick="navigateTo('collection')">Pants-Set Collection</button>
+            <button onclick="navigateTo('academy')">Fashion Academy</button>
+            <button onclick="navigateTo('gallery')">Visual Gallery</button>
+            <button onclick="navigateTo('contact')">Contact &amp; Onboarding</button>
+          </div>
+        </div>
+        <div>
+          <span class="eyebrow-muted">VERIFIED COMMERCE</span>
+          <p class="body-sm" style="margin-top:1rem;">
+            All collection orders are processed via our verified corporate <strong>Bank-Transfer &amp; Receipt Upload Workflow</strong>.
+          </p>
+        </div>
+      </div>
+      <div style="padding-top:2rem; display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem; font-size:0.78rem; color:var(--ink-muted);">
+        <span>&copy; 2026 Triumphant Umoren Ltd. All rights reserved.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       BANK-TRANSFER SHOPPING BAG DRAWER (WITH RECEIPT UPLOAD)
+       ======================================================================== -->
+  <div id="bagDrawerBackdrop" class="bag-drawer-backdrop" onclick="if(event.target === this) toggleBagDrawer(false)">
+    <div class="bag-drawer">
+      <div style="padding:1.5rem 1.75rem; border-bottom:1px solid var(--hairline); background-color:var(--bg-surface); display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <span class="eyebrow">DIRECT BANK-TRANSFER COMMERCE</span>
+          <h3 class="heading-md">Your Atelier Bag</h3>
+        </div>
+        <button class="filter-pill" onclick="toggleBagDrawer(false)">Close &times;</button>
+      </div>
+
+      <div style="padding:1.5rem 1.75rem; overflow-y:auto; flex:1;">
+        <div id="bagItemsList" style="display:flex; flex-direction:column; gap:0.85rem;"></div>
+
+        <!-- Bank Transfer Checkout Steps -->
+        <div id="bankWorkflowSection" style="display:none; margin-top:1.75rem; padding-top:1.5rem; border-top:1px solid var(--hairline);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="eyebrow">STEP 1 &mdash; BANK TRANSFER DETAILS</span>
+            <span id="orderRefDisplay" style="font-family:var(--font-mono); font-size:0.72rem; font-weight:600;">REF: TU-2026-4819</span>
+          </div>
+          <div class="bank-box">
+            <div class="bank-row">
+              <span style="color:var(--ink-muted);">BANK:</span>
+              <strong id="bankNameText">Zenith Bank PLC</strong>
+            </div>
+            <div class="bank-row">
+              <span style="color:var(--ink-muted);">ACCOUNT NAME:</span>
+              <strong id="bankHolderText">Triumphant Umoren Ltd</strong>
+            </div>
+            <div class="bank-row">
+              <span style="color:var(--ink-muted);">ACCOUNT NO:</span>
+              <div style="display:flex; align-items:center; gap:0.5rem;">
+                <strong id="bankAcctText" style="color:var(--accent-terracotta); font-size:0.9rem;">1029384756</strong>
+                <button type="button" class="filter-pill" style="padding:0.2rem 0.6rem; font-size:0.65rem;" onclick="copyBankAccount()">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <form onsubmit="confirmBankTransferOrder(event)" style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1.25rem;">
+            <span class="eyebrow">STEP 2 &mdash; CONFIRM DELIVERY &amp; UPLOAD RECEIPT</span>
+            <input type="text" id="chkName" required class="input-field" placeholder="Your Full Name *" />
+            <input type="tel" id="chkPhone" required class="input-field" placeholder="WhatsApp Number (e.g. 08012345678) *" />
+            <input type="text" id="chkSender" required class="input-field" placeholder="Transfer Sender Name / Bank *" />
+            <input type="text" id="chkAddress" required class="input-field" placeholder="Delivery Address &amp; City *" />
+
+            <!-- Bank Transfer Receipt Screenshot Upload -->
+            <div style="padding:0.75rem; background-color:var(--bg-paper); border:1px dashed var(--hairline-strong); border-radius:var(--radius-sm);">
+              <label class="eyebrow" style="display:block; margin-bottom:0.4rem; font-size:0.62rem;">
+                UPLOAD BANK TRANSFER RECEIPT (SCREENSHOT) *
+              </label>
+              <input
+                type="file"
+                id="chkReceiptFile"
+                accept="image/*"
+                required
+                class="input-field"
+                style="padding:0.5rem; background-color:var(--bg-ivory);"
+                onchange="previewReceiptImage(this)"
+              />
+              <div id="chkReceiptPreviewWrap" style="display:none; align-items:center; gap:0.75rem; margin-top:0.65rem; padding-top:0.65rem; border-top:1px solid var(--hairline);">
+                <img id="chkReceiptPreviewImg" src="" alt="Receipt Preview" style="width:48px; height:64px; object-fit:cover; border-radius:6px; border:1px solid var(--hairline-strong);" />
+                <div>
+                  <span class="eyebrow" style="color:var(--emerald); font-size:0.6rem;">&#10003; RECEIPT ATTACHED</span>
+                  <p class="body-sm" style="font-size:0.74rem;">Ready to send to Atelier Admin.</p>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-terracotta" style="width:100%;">
+              Submit Receipt &amp; Confirm on WhatsApp &rarr;
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div style="padding:1.25rem 1.75rem; border-top:1px solid var(--hairline); background-color:var(--bg-surface); display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <span class="eyebrow-muted" style="display:block;">TOTAL TO TRANSFER</span>
+          <strong id="bagSubtotalText" class="heading-md">&#8358;0</strong>
+        </div>
+        <button class="btn-text" onclick="clearBag()">Clear Bag</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       PRODUCT SELECTION & QUICK-ORDER MODAL
+       ======================================================================== -->
+  <div id="productModalBackdrop" class="modal-backdrop" onclick="if(event.target === this) closeProductModal()">
+    <div class="modal-card">
+      <div style="padding:1.25rem 1.75rem; border-bottom:1px solid var(--hairline); background-color:var(--bg-surface); display:flex; justify-content:space-between; align-items:center;">
+        <span id="modalSkuLabel" class="eyebrow">SKU: TU-PS-01</span>
+        <button class="filter-pill" onclick="closeProductModal()">Close &times;</button>
+      </div>
+      <div id="productModalBody" style="padding:2rem 1.75rem;"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="siteToast" class="toast">
+    <strong id="toastTitle" style="font-size:0.82rem; color:var(--accent-terracotta);">Atelier Update</strong>
+    <span id="toastMsg" style="font-size:0.78rem; opacity:0.9;"></span>
+  </div>
+
+  <script src="index.js"></script>
+</body>
+</html>
