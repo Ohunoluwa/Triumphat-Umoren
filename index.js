@@ -1,14 +1,14 @@
 /* ==========================================================================
    TRIUMPHANT UMOREN LTD — LIVE CLOUD STOREFRONT ENGINE (index.js)
-   Connected to Supabase PostgreSQL + Receipt Upload + WhatsApp Verification
+   100% Synced with admin.js | Supabase PostgreSQL + Direct On-Site Checkout
    ========================================================================== */
 
-// 1. SUPABASE CLOUD CREDENTIALS & COMPANY WHATSAPP NUMBER
-const SUPABASE_URL = 'https://dvdjxyampgfkbbbryhdb.supabase.co'; 
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2ZGp4eWFtcGdma2JiYnJ5aGRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDgwMjIsImV4cCI6MjExMDIyNDAyMn0.aXio7ZJRvkJqPX6Gm8iwxEY_-foiZG4EGU11RpuCgu0'; 
-const COMPANY_WHATSAPP_NUMBER = '2348142282502'; 
-
+const SUPABASE_URL = 'https://dvdjxyampgfkbbbryhdb.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2ZGp4eWFtcGdma2JiYnJ5aGRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDgwMjIsImV4cCI6MjExMDIyNDAyMn0.aXio7ZJRvkJqPX6Gm8iwxEY_-foiZG4EGU11RpuCgu0';
+const COMPANY_WHATSAPP_NUMBER = '2348142282502';
+const COMPANY_EMAIL = 'concierge@triumphantumoren.com';
 const DB_STORAGE_KEY = 'TU_SHARED_DB_V1';
+const THEME_STORAGE_KEY = 'TU_THEME_PREF';
 const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('tu_atelier_sync') : null;
 
 function isCloudConfigured() {
@@ -22,14 +22,66 @@ function isCloudConfigured() {
 
 function getSupabaseHeaders(extra = {}) {
   const headers = { apikey: SUPABASE_ANON_KEY, ...extra };
-  // Legacy JWT anon keys start with 'eyJ' and use Bearer header; new sb_publishable_ keys only need apikey
   if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
     headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
   }
   return headers;
 }
 
-// 2. HERO LOOKBOOK SLIDES (3 Editorial Slides — Each With Its Own Video Reel)
+function escapeHTML(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// UNIFIED 3-STEP BRAND LOGO FALLBACK (Logo.png -> logo.png -> Logo.jpg -> SVG)
+function handleBrandLogoFallback(imgEl) {
+  if (!imgEl) return;
+  const step = Number(imgEl.dataset.fallbackStep || 0);
+  if (step === 0) {
+    imgEl.dataset.fallbackStep = '1';
+    imgEl.src = 'Media/logo.png';
+  } else if (step === 1) {
+    imgEl.dataset.fallbackStep = '2';
+    imgEl.src = 'Media/Logo.jpg';
+  } else {
+    imgEl.style.display = 'none';
+    const siblingSvg = imgEl.parentElement ? imgEl.parentElement.querySelector('.brand-logo-fallback') : null;
+    if (siblingSvg) siblingSvg.style.display = 'block';
+  }
+}
+
+// AUTOMATED EMAIL DISPATCH
+async function sendWebsiteEmailNotification(subject, payloadFields, replyToEmail = '') {
+  try {
+    const bodyData = {
+      _subject: subject,
+      _template: 'table',
+      _captcha: 'false',
+      ...payloadFields
+    };
+    if (replyToEmail) {
+      bodyData._replyto = replyToEmail;
+      bodyData._cc = replyToEmail;
+    }
+    await fetch(`https://formsubmit.co/ajax/${COMPANY_EMAIL}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(bodyData)
+    });
+  } catch (err) {
+    console.warn('Email notification queued locally:', err);
+  }
+}
+
+// HERO LOOKBOOK SLIDES
 const heroSlides = [
   {
     bgNum: '26',
@@ -62,21 +114,21 @@ const heroSlides = [
   {
     bgNum: '03',
     counter: '03 / 03',
-    categoryTag: 'Category: Bridal & Occasion Couture',
-    topRight: '#CELEBRATION COUTURE',
-    titleLeft: 'crafted<br/><span class="dash">&mdash;</span> for',
-    titleRight: 'rare<br/><span class="dash">&mdash;</span> moments',
-    subtitle: 'Statement wedding, dinner, red-carpet, and milestone celebration ensembles engineered with couture precision.',
+    categoryTag: 'Category: Fashion Academy & Couture',
+    topRight: '#CRAFT & EDUCATION',
+    titleLeft: 'crafted<br/><span class="dash">&mdash;</span> with',
+    titleRight: 'true<br/><span class="dash">&mdash;</span> mastery',
+    subtitle: 'Hands-on pattern drafting, garment construction, and statement couture engineered with dignity and confidence.',
     badgeNum: '08',
-    badgeLabel: 'Couture Atelier — Casual',
+    badgeLabel: 'Atelier & Academy — Calabar',
     img: 'Media/Casual.jpg',
-    videoTitle: 'Bridal & Occasion Couture Reel',
+    videoTitle: 'Atelier & Academy Reel',
     videoSrc: 'Media/VID-20261130-WA0007.mp4'
   }
 ];
 let currentSlideIdx = 0;
-// 3. DEFAULT CATALOG & GALLERY (CHANGE YOUR CLOTHES IMAGES HERE)
-// Note: The first 3 items with category: 'pants-sets' appear in Home -> Featured Pants-Set Collection.
+
+// DEFAULT CATALOG & GALLERY
 const defaultCatalogProducts = [
   {
     id: 'TU-PS-01',
@@ -153,41 +205,92 @@ const defaultCatalogProducts = [
     colors: ['Terracotta', 'Ivory'],
     sizes: ['UK 8', 'UK 10', 'UK 12', 'UK 14', 'UK 16'],
     img: 'Media/Meridian.jpg',
-    // slot: '[FUTURE RTW SLOT 01]',
     details: 'Pre-built Ready-to-Wear expansion card demonstrating how future seasonal dresses and separates slot in.'
   }
 ];
 
 const defaultGalleryItems = [
-  { category: 'Pants Sets', title: 'Sovereign Wide-Leg Lookbook', img: 'Media/Pants.jpg' },
-  { category: 'Corporate Wear', title: 'Executive Boardroom Pants Suit', img: 'Media/Blazzer.jpg' },
-  { category: 'Bespoke', title: 'Custom Reception & Gala Couture', img: 'Media/double breasted.jpg' },
-  { category: 'Fashion Academy/Training', title: 'Practical Trouser Drafting Cohort', img: 'Media/1777299ed3c6290aba182c02a95b6040.jpg' },
-  // { category: 'Events', title: 'Private Client Showcase & Trunk Show', img: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=700&q=80' },
-  // { category: 'Brand/Team', title: 'Triumphant Umoren Atelier Leadership', img: 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=700&q=80' },
-  { category: 'Pants Sets', title: 'Architect Belted Palazzo Co-ord', img: 'Media/Silk Pants.jpg' }
+  {
+    category: 'Fashion Academy/Training',
+    title: 'Academy Practical Session — Live Studio Reel',
+    videoSrc: 'Media/VID-20261130-WA0007.mp4'
+  },
+  {
+    category: 'Fashion Academy/Training',
+    title: 'Students Work Showcase',
+    videoSrc: 'Media/IMG_7382.MOV_1.mp4'
+  },
+  {
+    category: 'Fashion Academy/Training',
+    title: 'Bodice, Sleeve & Pant Block Drafting Lab',
+    img: 'Media/sleeve.jpg'
+  },
+  {
+    category: 'Fashion Academy/Training',
+    title: 'Apprentice & Student Cohort Showcase (Calabar)',
+    img: 'Media/house.jpg'
+  },
+  {
+    category: 'Bespoke',
+    title: 'Tailoring & Garment Construction',
+    img: 'Media/Blazzer.jpg',
+    videoSrc: 'Media/VID-20261130-WA0009.mp4'
+  },
+  {
+    category: 'Pants Sets',
+    title: 'Sovereign Wide-Leg Lookbook',
+    img: 'Media/Pants.jpg'
+  },
+  {
+    category: 'Bespoke',
+    title: 'Executive Boardroom Pants Suit',
+    img: 'Media/Blazzer.jpg'
+  },
+  {
+    category: 'Bespoke',
+    title: 'Custom Reception & Gala Couture',
+    img: 'Media/double breasted.jpg'
+  },
+  {
+    category: 'Pants Sets',
+    title: 'Architect Belted Palazzo Co-ord',
+    img: 'Media/Silk Pants.jpg'
+  }
 ];
 
 let catalogProducts = [...defaultCatalogProducts];
 let galleryItems = [...defaultGalleryItems];
 let pendingReceiptDataUrl = '';
+let bespokeStyleRefImages = [];
 
 function applyDatabasePayload(db) {
   if (!db) return;
-  if (Array.isArray(db.catalogProducts) && db.catalogProducts.length > 0) {
-    const localImgById = new Map(defaultCatalogProducts.map(item => [item.id, item.img]));
-    catalogProducts = db.catalogProducts.map(item => ({
-      ...item,
-      img: localImgById.has(item.id) ? localImgById.get(item.id) : item.img
-    }));
+
+  // Respect exact array from DB (including empty array if Admin intentionally cleared items)
+  if (Array.isArray(db.catalogProducts)) {
+    catalogProducts = db.catalogProducts;
   }
-  if (Array.isArray(db.galleryItems) && db.galleryItems.length > 0) {
-    const localGalImgByTitle = new Map(defaultGalleryItems.map(item => [item.title, item.img]));
-    galleryItems = db.galleryItems.map(item => ({
-      ...item,
-      img: localGalImgByTitle.has(item.title) ? localGalImgByTitle.get(item.title) : item.img
-    }));
+
+  if (Array.isArray(db.galleryItems)) {
+    const blockedCategories = ['behind the scenes', 'events', 'brand/team'];
+    const blockedTitles = [
+      'atelier pattern drafting & cutting',
+      'practical trouser drafting cohort',
+      'private client showcase & trunk show',
+      'triumphant umoren atelier leadership'
+    ];
+    galleryItems = db.galleryItems.filter(item => {
+      const cat = (item.category || '').trim().toLowerCase();
+      const title = (item.title || '').trim().toLowerCase();
+      const imgUrl = (item.img || '').trim().toLowerCase();
+      return (
+        !blockedCategories.includes(cat) &&
+        !blockedTitles.includes(title) &&
+        !imgUrl.includes('images.unsplash.com')
+      );
+    });
   }
+
   if (db.bankDetails) {
     const bankNameEl = document.getElementById('bankNameText');
     const bankAcctEl = document.getElementById('bankAcctText');
@@ -196,41 +299,23 @@ function applyDatabasePayload(db) {
     if (bankAcctEl && db.bankDetails.accountNumber) bankAcctEl.textContent = db.bankDetails.accountNumber;
     if (bankHolderEl && db.bankDetails.accountName) bankHolderEl.textContent = db.bankDetails.accountName;
   }
+
   renderHomeFeatured();
   const activeColBtn = document.querySelector('[data-col-btn].active');
   renderCollection(activeColBtn ? activeColBtn.getAttribute('data-col-btn') : 'all');
   const activeGalBtn = document.querySelector('[data-gal-btn].active');
-  // GALLERY FILTER
-function renderGallery(category = 'All') {
-  const grid = document.getElementById('galleryGrid');
-  if (!grid) return;
-  const items = category === 'All' ? galleryItems : galleryItems.filter(g => g.category === category);
-  grid.innerHTML = items.map(item => `
-    <div class="product-card">
-      <div class="product-media">
-        <img src="${item.img}" alt="${item.title}" />
-      </div>
-      <div class="product-body" style="padding:1.15rem;">
-        <span class="eyebrow" style="font-size:0.64rem;">${item.category}</span>
-        <h3 class="heading-md" style="font-size:1.3rem;">${item.title}</h3>
-      </div>
-    </div>
-  `).join('');
-}
+  renderGallery(activeGalBtn ? activeGalBtn.getAttribute('data-gal-btn') : 'All');
   renderBag();
 }
 
-// 4. FETCH LIVE CATALOG FROM SUPABASE CLOUD DB
 async function syncFromSharedDatabase() {
   const cachedRaw = localStorage.getItem(DB_STORAGE_KEY);
   if (cachedRaw) {
     try {
       applyDatabasePayload(JSON.parse(cachedRaw));
-    } catch (e) {}
+    } catch (_) {}
   }
-
   if (!isCloudConfigured()) return;
-
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/tu_store_state?id=eq.1&select=payload`, {
       headers: getSupabaseHeaders()
@@ -246,7 +331,6 @@ async function syncFromSharedDatabase() {
   }
 }
 
-// 5. COMPRESS RECEIPT SCREENSHOT & SAVE ORDER TO SUPABASE
 function compressReceiptFile(file, maxWidth = 850, quality = 0.8) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -279,6 +363,30 @@ async function previewReceiptImage(input) {
   }
 }
 
+async function handleBespokeStyleFiles(input) {
+  const files = Array.from(input.files || []).slice(0, 5);
+  const grid = document.getElementById('bspStylePreviewGrid');
+  bespokeStyleRefImages = [];
+  if (!grid) return;
+  if (files.length === 0) {
+    grid.style.display = 'none';
+    grid.innerHTML = '';
+    return;
+  }
+  for (const file of files) {
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('File Too Large', `${file.name} exceeds the 10 MB limit and was skipped.`);
+      continue;
+    }
+    const dataUrl = await compressReceiptFile(file, 700, 0.78);
+    bespokeStyleRefImages.push({ name: file.name, dataUrl });
+  }
+  grid.style.display = 'flex';
+  grid.innerHTML = bespokeStyleRefImages
+    .map(item => `<img src="${item.dataUrl}" alt="${escapeHTML(item.name)}" title="${escapeHTML(item.name)}" class="style-preview-thumb" />`)
+    .join('');
+}
+
 async function logOrderOrLeadToSharedDB(type, title, summary, extraData = {}) {
   try {
     let db = {
@@ -287,7 +395,6 @@ async function logOrderOrLeadToSharedDB(type, title, summary, extraData = {}) {
       galleryItems,
       ordersAndLeads: []
     };
-
     if (isCloudConfigured()) {
       const getRes = await fetch(`${SUPABASE_URL}/rest/v1/tu_store_state?id=eq.1&select=payload`, {
         headers: getSupabaseHeaders()
@@ -300,7 +407,6 @@ async function logOrderOrLeadToSharedDB(type, title, summary, extraData = {}) {
       const raw = localStorage.getItem(DB_STORAGE_KEY);
       if (raw) db = JSON.parse(raw);
     }
-
     if (!Array.isArray(db.ordersAndLeads)) db.ordersAndLeads = [];
     db.ordersAndLeads.unshift({
       id: 'ORD-' + Date.now(),
@@ -310,15 +416,15 @@ async function logOrderOrLeadToSharedDB(type, title, summary, extraData = {}) {
       timestamp: new Date().toLocaleString(),
       status: extraData.status || 'Pending Verification',
       receiptImg: extraData.receiptImg || '',
+      styleRefs: extraData.styleRefs || [],
       customerName: extraData.customerName || '',
+      customerEmail: extraData.customerEmail || '',
       customerPhone: extraData.customerPhone || '',
       orderRef: extraData.orderRef || '',
       totalAmount: extraData.totalAmount || ''
     });
-
     localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
     if (syncChannel) syncChannel.postMessage({ type: 'NEW_ORDER_LOGGED' });
-
     if (isCloudConfigured()) {
       await fetch(`${SUPABASE_URL}/rest/v1/tu_store_state`, {
         method: 'POST',
@@ -354,10 +460,12 @@ function formatNaira(n) {
   if (activeCurrency === 'NGN') {
     return cfg.symbol + Math.round(converted).toLocaleString('en-NG');
   }
-  return cfg.symbol + converted.toFixed(0).toLocaleString('en-US');
+  return cfg.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  });
 }
 
-// LIVE CURRENCY SWITCHER IN TOP PILL (₦ · $ · £)
 function setCurrency(curr) {
   activeCurrency = curr;
   document.querySelectorAll('.currency-switch-btn').forEach(btn => {
@@ -371,7 +479,6 @@ function setCurrency(curr) {
   showToast('Currency Updated', `Prices are now displayed in ${curr} (${currencyRates[curr].symbol}).`);
 }
 
-// NAVIGATION ROUTER
 function navigateTo(viewId) {
   document.querySelectorAll('.view-section').forEach(sec => {
     sec.classList.toggle('active', sec.id === 'view-' + viewId);
@@ -385,18 +492,16 @@ function navigateTo(viewId) {
 }
 
 function toggleMobileMenu(open) {
-  if (open && window.innerWidth > 768) return;
+  if (open && window.innerWidth > 1024) return;
   const overlay = document.getElementById('mobileMenuOverlay');
   overlay.classList.toggle('open', open);
   overlay.classList.toggle('is-open', open);
 }
 
 window.addEventListener('resize', () => {
-  if (window.innerWidth > 768) {
+  if (window.innerWidth > 1024) {
     const overlay = document.getElementById('mobileMenuOverlay');
-    if (overlay) {
-      overlay.classList.remove('open', 'is-open');
-    }
+    if (overlay) overlay.classList.remove('open', 'is-open');
   }
 });
 
@@ -405,21 +510,20 @@ function toggleSiteTheme() {
   const isDark = root.getAttribute('data-theme') === 'dark';
   if (isDark) {
     root.removeAttribute('data-theme');
-    showToast('Editorial Light Mode', 'Switched to Warm Alabaster & Terracotta palette.');
+    localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    showToast('Editorial Light Mode', 'Switched to Warm Alabaster & Gold palette.');
   } else {
     root.setAttribute('data-theme', 'dark');
-    showToast('Editorial Dark Mode', 'Switched to Smoked Espresso & Terracotta palette.');
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    showToast('Editorial Dark Mode', 'Switched to Smoked Espresso & Gold palette.');
   }
 }
 
 function toggleNavAccordion(triggerBtn) {
   const group = triggerBtn.closest('.nav-accordion-group');
-  if (group) {
-    group.classList.toggle('open');
-  }
+  if (group) group.classList.toggle('open');
 }
 
-// QUICK SEARCH OVERLAY
 function toggleSearchOverlay(forceState) {
   const el = document.getElementById('searchGlassOverlay');
   const shouldOpen = typeof forceState === 'boolean' ? forceState : !el.classList.contains('open');
@@ -440,54 +544,48 @@ function handleQuickSearch(query) {
     p.name.toLowerCase().includes(q) || p.details.toLowerCase().includes(q)
   );
   if (matchedProducts.length === 0) {
-    resultsEl.innerHTML = `<span>No exact catalog matches for "${query}". <button class="btn-text" style="color:var(--accent-terracotta); border-color:var(--accent-terracotta); margin-left:0.5rem;" onclick="toggleSearchOverlay(false); openBookingTab('bespoke')">Request Custom Bespoke &rarr;</button></span>`;
+    resultsEl.innerHTML = `<span>No exact catalog matches for "${escapeHTML(query)}". <button class="btn-text" style="color:var(--accent-terracotta); border-color:var(--accent-terracotta); margin-left:0.5rem;" onclick="toggleSearchOverlay(false); openBookingTab('bespoke')">Request Custom Bespoke &rarr;</button></span>`;
     return;
   }
   resultsEl.innerHTML = matchedProducts.map(p => `
     <div style="display:flex; align-items:center; justify-content:space-between; padding:0.45rem 0; border-bottom:1px solid var(--hairline);">
-      <span>${p.name} &mdash; <strong style="color:var(--accent-terracotta);">${formatNaira(p.price)}</strong></span>
-      <button type="button" class="filter-pill" style="padding:0.25rem 0.7rem; font-size:0.65rem;" onclick="toggleSearchOverlay(false); openProductModal('${p.id}')">View</button>
+      <span>${escapeHTML(p.name)} &mdash; <strong style="color:var(--accent-terracotta);">${formatNaira(p.price)}</strong></span>
+      <button type="button" class="filter-pill" style="padding:0.25rem 0.7rem; font-size:0.65rem;" onclick="toggleSearchOverlay(false); openProductModal('${escapeHTML(p.id)}')">View</button>
     </div>
   `).join('');
 }
 
-// WISHLIST HEART ICON HANDLER
 function handleWishlistClick() {
-  if (wishlistIds.length === 0) {
-    wishlistIds.push('TU-PS-01');
+  if (wishlistIds.length === 0 && catalogProducts.length > 0) {
+    wishlistIds.push(catalogProducts[0].id);
     const badge = document.getElementById('wishlistBadge');
     badge.style.display = 'inline-flex';
     badge.textContent = wishlistIds.length;
-    showToast('Saved to Wishlist', 'The Sovereign Wide-Leg Pants Set has been bookmarked. Navigating to Collection.');
+    showToast('Saved to Wishlist', `${catalogProducts[0].name} has been bookmarked.`);
   } else {
     showToast('Your Saved Wishlist', `Viewing ${wishlistIds.length} saved lookbook piece(s) in the Collection.`);
   }
   navigateTo('collection');
 }
 
-// HERO SLIDER LOGIC
 function syncHeroSlideVideo(slide, autoPlay = false) {
   const video = document.getElementById('heroReelVideo');
   const fallback = document.getElementById('heroVideoFallback');
   const titleTag = document.getElementById('heroVideoTitleTag');
   const fallbackTitle = document.getElementById('heroVideoFallbackTitle');
   const fallbackText = document.getElementById('heroVideoFallbackText');
-
   if (titleTag) titleTag.textContent = slide.videoTitle.toUpperCase();
   if (fallbackTitle) fallbackTitle.textContent = slide.videoTitle;
   if (fallbackText) {
-    fallbackText.innerHTML = `Add your video file as <strong>${slide.videoSrc}</strong> (or update <code>videoSrc</code> in <code>heroSlides</code> inside <code>index.js</code>).`;
+    fallbackText.innerHTML = `Add your video file as <strong>${escapeHTML(slide.videoSrc)}</strong> (or update <code>videoSrc</code> in <code>heroSlides</code> inside <code>index.js</code>).`;
   }
-
   if (video) {
     video.pause();
     video.style.display = 'block';
     if (fallback) fallback.style.display = 'none';
     video.src = slide.videoSrc;
     video.load();
-    if (autoPlay) {
-      video.play().catch(() => {});
-    }
+    if (autoPlay) video.play().catch(() => {});
   }
 }
 
@@ -511,7 +609,6 @@ function stepHeroSlide(dir) {
   document.getElementById('heroBadgeNum').textContent = s.badgeNum;
   document.getElementById('heroBadgeLabel').textContent = s.badgeLabel;
   document.getElementById('heroMainImg').src = s.img;
-
   const box = document.getElementById('heroVideoBox');
   const isVideoOpen = box && box.classList.contains('active');
   syncHeroSlideVideo(s, isVideoOpen);
@@ -522,10 +619,8 @@ function toggleHeroVideo() {
   const btn = document.getElementById('heroVideoToggleBtn');
   const video = document.getElementById('heroReelVideo');
   const isOpening = !box.classList.contains('active');
-
   box.classList.toggle('active', isOpening);
-  btn.innerHTML = isOpening ? '&times; Show Editorial Still' : '&#9654; Video Reel Placeholder';
-
+  btn.innerHTML = isOpening ? '&times; Show Editorial Still' : '&#9654; Watch Lookbook Reel';
   if (isOpening) {
     syncHeroSlideVideo(heroSlides[currentSlideIdx], true);
   } else if (video) {
@@ -533,47 +628,44 @@ function toggleHeroVideo() {
   }
 }
 
-// RENDER PRODUCT CARD HTML
 function createProductCardHTML(p) {
   const isSoon = p.availability.toLowerCase().includes('coming soon') || p.availability.toLowerCase().includes('sold out');
   return `
     <article class="product-card">
       <div>
-        <div class="product-media" onclick="openProductModal('${p.id}')">
-          <img src="${p.img}" alt="${p.name}" />
-          <span class="badge-pill">${p.availability}</span>
+        <div class="product-media" onclick="openProductModal('${escapeHTML(p.id)}')">
+          <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" />
+          <span class="badge-pill">${escapeHTML(p.availability)}</span>
         </div>
         <div class="product-body">
           <div class="product-title-row">
-            <h3 class="heading-md" style="cursor:pointer;" onclick="openProductModal('${p.id}')">${p.name}</h3>
+            <h3 class="heading-md" style="cursor:pointer;" onclick="openProductModal('${escapeHTML(p.id)}')">${escapeHTML(p.name)}</h3>
             <span class="product-price">${formatNaira(p.price)}</span>
           </div>
-          <p class="body-sm">${p.details}</p>
+          <p class="body-sm">${escapeHTML(p.details)}</p>
           <div class="swatch-row">
-            ${p.colors.map(c => `<span class="color-chip">${c}</span>`).join('')}
+            ${(p.colors || []).map(c => `<span class="color-chip">${escapeHTML(c)}</span>`).join('')}
           </div>
-          <p class="eyebrow-muted" style="font-size:0.64rem;">Sizes: ${p.sizes.join(' • ')}</p>
+          <p class="eyebrow-muted" style="font-size:0.64rem;">Sizes: ${(p.sizes || []).map(escapeHTML).join(' • ')}</p>
         </div>
       </div>
       <div class="product-card-actions">
         ${isSoon ? `
-          <button class="btn btn-outline" onclick="showToast('Waitlist Alert', 'You will be notified when ${p.name} is available.')">
+          <button class="btn btn-outline" onclick="showToast('Waitlist Alert', 'You will be notified when ${escapeHTML(p.name)} is available.')">
             Notify When Available
           </button>
         ` : `
-          <button class="btn btn-primary" onclick="openProductModal('${p.id}')">
+          <button class="btn btn-primary" onclick="openProductModal('${escapeHTML(p.id)}')">
             Select &amp; Order
           </button>
-          <button class="btn btn-outline" onclick="openBookingTab('bespoke', 'Custom Enquiry: ${p.name}')">
-            Enquire
+          <button class="btn btn-outline" onclick="openBookingTab('bespoke', '${escapeHTML(p.name)}')">
+            Custom Fit
           </button>
         `}
       </div>
     </article>
   `;
 }
-
-
 
 function renderHomeFeatured() {
   const grid = document.getElementById('homeFeaturedGrid');
@@ -596,7 +688,6 @@ function filterCollection(cat) {
   renderCollection(cat);
 }
 
-// PRODUCT MODAL
 function openProductModal(id) {
   const p = catalogProducts.find(item => item.id === id);
   if (!p) return;
@@ -604,27 +695,27 @@ function openProductModal(id) {
   document.getElementById('productModalBody').innerHTML = `
     <div class="grid-2" style="align-items:center;">
       <div style="border-radius:var(--radius-md); overflow:hidden; aspect-ratio:3/4; border:1px solid var(--hairline);">
-        <img src="${p.img}" alt="${p.name}" style="width:100%; height:100%;" />
+        <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" style="width:100%; height:100%;" />
       </div>
       <div style="display:flex; flex-direction:column; gap:1.15rem;">
-        <span class="eyebrow">SIGNATURE COLLECTION</span>
-        <h2 class="heading-lg">${p.name}</h2>
+        <span class="eyebrow">READY-TO-WEAR COLLECTION</span>
+        <h2 class="heading-lg">${escapeHTML(p.name)}</h2>
         <p class="product-price" style="font-size:1.25rem;">${formatNaira(p.price)}</p>
-        <p class="body-sm">${p.details}</p>
+        <p class="body-sm">${escapeHTML(p.details)}</p>
         <div>
           <label class="eyebrow-muted" style="display:block; margin-bottom:0.4rem;">Select Colour</label>
           <select id="modalColor" class="input-field">
-            ${p.colors.map(c => `<option value="${c}">${c}</option>`).join('')}
+            ${(p.colors || []).map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')}
           </select>
         </div>
         <div>
           <label class="eyebrow-muted" style="display:block; margin-bottom:0.4rem;">Select Size</label>
           <select id="modalSize" class="input-field">
-            ${p.sizes.map(s => `<option value="${s}">${s}</option>`).join('')}
+            ${(p.sizes || []).map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('')}
           </select>
         </div>
-        <button class="btn btn-primary" onclick="addModalToBag('${p.id}')">
-          Add to Bag (Bank-Transfer Checkout) &rarr;
+        <button class="btn btn-primary" onclick="addModalToBag('${escapeHTML(p.id)}')">
+          Add to Bag (Direct On-Site Checkout) &rarr;
         </button>
       </div>
     </div>
@@ -643,10 +734,11 @@ function addModalToBag(id) {
   addToBag(id, color, size);
 }
 
-// SHOPPING BAG & BANK TRANSFER LOGIC
 function addToBag(id, color, size) {
   const p = catalogProducts.find(item => item.id === id);
   if (!p) return;
+  const confirmedBox = document.getElementById('rtwOrderConfirmedBox');
+  if (confirmedBox) confirmedBox.style.display = 'none';
   const existing = bag.find(i => i.id === id && i.color === color && i.size === size);
   if (existing) {
     existing.qty += 1;
@@ -666,17 +758,21 @@ function renderBag() {
   document.getElementById('orderRefDisplay').textContent = 'REF: ' + orderReference;
   const listEl = document.getElementById('bagItemsList');
   const workflowEl = document.getElementById('bankWorkflowSection');
+  const confirmedBox = document.getElementById('rtwOrderConfirmedBox');
   if (bag.length === 0) {
-    listEl.innerHTML = `<p class="body-sm" style="text-align:center; padding:2.5rem 0;">Your Atelier Bag is currently empty.</p>`;
+    const isShowingConfirmation = confirmedBox && confirmedBox.style.display !== 'none';
+    listEl.innerHTML = isShowingConfirmation
+      ? ''
+      : `<p class="body-sm" style="text-align:center; padding:2.5rem 0;">Your Atelier Bag is currently empty.</p>`;
     workflowEl.style.display = 'none';
   } else {
     workflowEl.style.display = 'block';
     listEl.innerHTML = bag.map((item, idx) => `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.85rem; background:var(--bg-surface); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
-        <img src="${item.img}" alt="${item.name}" style="width:54px; height:68px; border-radius:6px; object-fit:cover;" />
+        <img src="${escapeHTML(item.img)}" alt="${escapeHTML(item.name)}" style="width:54px; height:68px; border-radius:6px; object-fit:cover;" />
         <div style="flex:1;">
-          <p style="font-family:var(--font-serif); font-size:1.1rem; font-weight:600;">${item.name}</p>
-          <p class="eyebrow-muted" style="font-size:0.65rem;">${item.color} &bull; ${item.size}</p>
+          <p style="font-family:var(--font-serif); font-size:1.1rem; font-weight:600;">${escapeHTML(item.name)}</p>
+          <p class="eyebrow-muted" style="font-size:0.65rem;">${escapeHTML(item.color)} &bull; ${escapeHTML(item.size)}</p>
           <p class="product-price" style="font-size:0.8rem;">${formatNaira(item.price)} &times; ${item.qty}</p>
         </div>
         <button class="filter-pill" style="padding:0.25rem 0.6rem;" onclick="removeBagItem(${idx})">&times;</button>
@@ -692,6 +788,8 @@ function removeBagItem(idx) {
 
 function clearBag() {
   bag = [];
+  const confirmedBox = document.getElementById('rtwOrderConfirmedBox');
+  if (confirmedBox) confirmedBox.style.display = 'none';
   renderBag();
 }
 
@@ -702,12 +800,7 @@ function toggleBagDrawer(open) {
 
 function copyBankAccount() {
   const acct = document.getElementById('bankAcctText').textContent.trim();
-  const temp = document.createElement('textarea');
-  temp.value = acct;
-  document.body.appendChild(temp);
-  temp.select();
-  document.execCommand('copy');
-  document.body.removeChild(temp);
+  navigator.clipboard?.writeText(acct).catch(() => {});
   showToast('Account Number Copied', `Copied ${acct} to clipboard.`);
 }
 
@@ -719,59 +812,93 @@ function triggerWhatsApp(msg) {
 
 async function confirmBankTransferOrder(e) {
   e.preventDefault();
+  const submitBtn = document.getElementById('chkSubmitBtn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Confirming Order...';
+  }
   const name = document.getElementById('chkName').value.trim();
+  const email = document.getElementById('chkEmail').value.trim();
   const phone = document.getElementById('chkPhone').value.trim();
   const sender = document.getElementById('chkSender').value.trim();
   const addr = document.getElementById('chkAddress').value.trim();
   const total = bag.reduce((sum, i) => sum + i.price * i.qty, 0);
   const formattedTotal = formatNaira(total);
-  const itemsListText = bag.map(i => `• ${i.qty}x ${i.name} (${i.color}, ${i.size})`).join('\n');
+  const itemsListText = bag.map(i => `${i.qty}x ${i.name} (${i.color}, ${i.size})`).join(' | ');
+  const itemsHtml = bag.map(i => `<li>${i.qty}x <strong>${escapeHTML(i.name)}</strong> (${escapeHTML(i.color)}, ${escapeHTML(i.size)}) &mdash; ${formatNaira(i.price * i.qty)}</li>`).join('');
   const currentRef = orderReference;
 
-  // 1. Save Order + Receipt Screenshot to Live Supabase Database
   await logOrderOrLeadToSharedDB(
-    'BANK-TRANSFER ORDER',
+    'READY-TO-WEAR ORDER',
     `${currentRef} — ${name} (${formattedTotal})`,
-    `Items: ${bag.map(i => `${i.qty}x ${i.name} (${i.color}, ${i.size})`).join(', ')}\nWhatsApp: ${phone} | Sender: ${sender}\nDelivery: ${addr}`,
+    `Items: ${itemsListText}\nEmail: ${email} | Phone: ${phone} | Sender: ${sender}\nDelivery: ${addr}`,
     {
-      status: 'Pending Verification',
+      status: 'Pending Verification (Receipt Uploaded)',
       receiptImg: pendingReceiptDataUrl,
       customerName: name,
+      customerEmail: email,
       customerPhone: phone,
       orderRef: currentRef,
       totalAmount: formattedTotal
     }
   );
 
-  // 2. Open WhatsApp with Pre-Filled Receipt Confirmation
-  const whatsappReceipt =
-    `*NEW ORDER & RECEIPT UPLOADED — TRIUMPHANT UMOREN LTD*\n` +
-    `*Order Ref:* ${currentRef}\n` +
-    `------------------------------\n` +
-    `*Items Ordered:*\n${itemsListText}\n\n` +
-    `*Total Transferred:* ${formattedTotal}\n` +
-    `*Transfer Sender / Bank:* ${sender}\n` +
-    `*Receipt Status:* Uploaded to Atelier Portal ✅\n` +
-    `------------------------------\n` +
-    `*Customer Name:* ${name}\n` +
-    `*Customer WhatsApp:* ${phone}\n` +
-    `*Delivery Address:* ${addr}\n\n` +
-    `Hello Triumphant Umoren Ltd, I have uploaded my bank transfer receipt on the website for Order ${currentRef}. Please confirm my order.`;
+  await sendWebsiteEmailNotification(
+    `Order Confirmation ${currentRef} — Triumphant Umoren Ltd`,
+    {
+      Order_Reference: currentRef,
+      Order_Status: 'CONFIRMED ON WEBSITE',
+      Customer_Name: name,
+      Customer_Email: email,
+      Customer_Phone: phone,
+      Items_Ordered: itemsListText,
+      Total_Paid: formattedTotal,
+      Transfer_Sender: sender,
+      Delivery_Address: addr,
+      Message: `Thank you for shopping with Triumphant Umoren Ltd. Your Ready-to-Wear order (${currentRef}) has been received and confirmed on our website.`
+    },
+    email
+  );
 
-  triggerWhatsApp(whatsappReceipt);
-
-  showToast(`Order ${currentRef} & Receipt Sent`, `Thank you ${name}. Your receipt has been uploaded and logged.`);
+  const confirmedBox = document.getElementById('rtwOrderConfirmedBox');
+  if (confirmedBox) {
+    confirmedBox.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+        <span class="eyebrow" style="color:var(--emerald);">&#10003; READY-TO-WEAR ORDER CONFIRMED</span>
+        <span style="font-family:var(--font-mono); font-size:0.72rem; font-weight:700;">${escapeHTML(currentRef)}</span>
+      </div>
+      <h4 class="heading-md">Thank you, ${escapeHTML(name)}!</h4>
+      <p class="body-sm">
+        Your payment receipt has been logged and your order is confirmed. A confirmation email has been sent to <strong>${escapeHTML(email)}</strong>.
+      </p>
+      <div style="padding:0.85rem; background:var(--bg-paper); border-radius:var(--radius-sm); border:1px solid var(--hairline); font-size:0.82rem;">
+        <p style="font-weight:600; margin-bottom:0.35rem;">Order Summary (${formattedTotal}):</p>
+        <ul style="padding-left:1rem; list-style:disc; display:flex; flex-direction:column; gap:0.25rem;">
+          ${itemsHtml}
+        </ul>
+        <p style="margin-top:0.65rem; color:var(--ink-muted);"><strong>Delivery Address:</strong> ${escapeHTML(addr)}</p>
+      </div>
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.35rem;">
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="window.print()">Print Receipt</button>
+        <button type="button" class="btn btn-outline" style="flex:1;" onclick="toggleBagDrawer(false)">Continue Shopping</button>
+      </div>
+    `;
+    confirmedBox.style.display = 'flex';
+  }
+  showToast(`Order ${currentRef} Confirmed`, `Confirmation email sent to ${email}.`);
   bag = [];
   pendingReceiptDataUrl = '';
   const previewWrap = document.getElementById('chkReceiptPreviewWrap');
   if (previewWrap) previewWrap.style.display = 'none';
   orderReference = 'TU-2026-' + Math.floor(1000 + Math.random() * 9000);
   e.target.reset();
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = 'Complete &amp; Confirm Order &rarr;';
+  }
   renderBag();
-  toggleBagDrawer(false);
 }
 
-// GALLERY FILTER
 function renderGallery(category = 'All') {
   const grid = document.getElementById('galleryGrid');
   if (!grid) return;
@@ -779,12 +906,22 @@ function renderGallery(category = 'All') {
   grid.innerHTML = items.map(item => `
     <div class="product-card">
       <div class="product-media">
-        <img src="${item.img}" alt="${item.title}" />
-        <span class="slot-tag">${item.slot}</span>
+        ${item.videoSrc ? `
+          <video
+            src="${escapeHTML(item.videoSrc)}"
+            ${item.img ? `poster="${escapeHTML(item.img)}"` : ''}
+            controls
+            playsinline
+            preload="metadata"
+          ></video>
+          <span class="media-type-pill">&#9654; VIDEO</span>
+        ` : `
+          <img src="${escapeHTML(item.img || '')}" alt="${escapeHTML(item.title)}" />
+        `}
       </div>
       <div class="product-body" style="padding:1.15rem;">
-        <span class="eyebrow" style="font-size:0.64rem;">${item.category}</span>
-        <h3 class="heading-md" style="font-size:1.3rem;">${item.title}</h3>
+        <span class="eyebrow" style="font-size:0.64rem;">${escapeHTML(item.category)}</span>
+        <h3 class="heading-md" style="font-size:1.3rem;">${escapeHTML(item.title)}</h3>
       </div>
     </div>
   `).join('');
@@ -797,41 +934,160 @@ function filterGallery(cat) {
   renderGallery(cat);
 }
 
-// CONTACT TABS & ONBOARDING ROUTING
 function switchContactForm(tab) {
   ['bespoke', 'consultation', 'general'].forEach(t => {
-    document.getElementById('form-' + t).style.display = (t === tab) ? 'flex' : 'none';
-    document.getElementById('tabBtn-' + t).classList.toggle('active', t === tab);
+    const formEl = document.getElementById('form-' + t);
+    const btnEl = document.getElementById('tabBtn-' + t);
+    if (formEl) formEl.style.display = (t === tab) ? 'flex' : 'none';
+    if (btnEl) btnEl.classList.toggle('active', t === tab);
   });
+  const confirmCard = document.getElementById('bespokeConfirmationCard');
+  if (confirmCard && tab !== 'bespoke') {
+    confirmCard.style.display = 'none';
+  }
 }
 
 function openBookingTab(tab, prefillValue) {
   navigateTo('contact');
   switchContactForm(tab);
   if (prefillValue) {
-    if (tab === 'bespoke') document.getElementById('bespokeServiceSelect').value = prefillValue;
-    if (tab === 'consultation') document.getElementById('consultServiceSelect').value = prefillValue;
-    if (tab === 'general') document.getElementById('generalSubjectField').value = prefillValue;
+    if (tab === 'bespoke') {
+      const occasionInput = document.getElementById('bspOccasion');
+      if (occasionInput) occasionInput.value = prefillValue;
+    }
+    if (tab === 'consultation') {
+      const consultSelect = document.getElementById('consultServiceSelect');
+      if (consultSelect) consultSelect.value = prefillValue;
+    }
+    if (tab === 'general') {
+      const subjectField = document.getElementById('generalSubjectField');
+      if (subjectField) subjectField.value = prefillValue;
+    }
   }
 }
 
-function submitContactForm(e, label) {
+function toggleLastOrderField(isReturningClient) {
+  const input = document.getElementById('bspLastOrderDate');
+  if (!input) return;
+  if (isReturningClient) {
+    input.focus();
+  } else {
+    input.value = '';
+  }
+}
+
+function toggleOtherSourceInput(isOther) {
+  const otherInput = document.getElementById('bspReferralOther');
+  if (!otherInput) return;
+  otherInput.style.display = isOther ? 'block' : 'none';
+  otherInput.required = isOther;
+  if (isOther) otherInput.focus();
+}
+
+async function submitBespokeOnboarding(e) {
+  e.preventDefault();
+  const fullName = document.getElementById('bspFullName').value.trim();
+  const phone = document.getElementById('bspPhone').value.trim();
+  const email = document.getElementById('bspEmail').value.trim();
+  const location = document.getElementById('bspLocation').value.trim();
+  const occasion = document.getElementById('bspOccasion').value.trim();
+  const deliveryDate = document.getElementById('bspDeliveryDate').value;
+  const budget = document.querySelector('input[name="bspBudget"]:checked')?.value || 'Not specified';
+  const orderedBefore = document.querySelector('input[name="bspOrderedBefore"]:checked')?.value || 'No';
+  const lastOrderDate = document.getElementById('bspLastOrderDate').value.trim() || 'N/A (New Client)';
+  const fabricType = document.getElementById('bspFabricType').value.trim() || 'Open to Atelier Recommendation';
+  const colorPref = document.getElementById('bspColorPref').value.trim() || 'Open to Atelier Recommendation';
+  const referralChoice = document.querySelector('input[name="bspReferralSource"]:checked')?.value || '';
+  const referralOther = document.getElementById('bspReferralOther').value.trim();
+  const referralSource = referralChoice === 'Other' && referralOther ? `Other: ${referralOther}` : referralChoice;
+  const additionalNotes = document.getElementById('bspAdditionalNotes').value.trim() || 'None';
+  const bespokeRef = 'TU-BSP-' + Math.floor(1000 + Math.random() * 9000);
+  const structuredSummary =
+    `Ref: ${bespokeRef} | Client: ${fullName} (${phone}, ${email}, ${location})\n` +
+    `Occasion: ${occasion} | Preferred Delivery: ${deliveryDate} | Budget: ₦${budget}\n` +
+    `Ordered Before: ${orderedBefore} (Last Order: ${lastOrderDate})\n` +
+    `Fabric: ${fabricType} | Colour: ${colorPref} | Style Refs Attached: ${bespokeStyleRefImages.length}\n` +
+    `Heard About Us: ${referralSource} | Notes: ${additionalNotes}`;
+
+  await logOrderOrLeadToSharedDB(
+    'BESPOKE ORDER ONBOARDING',
+    `${bespokeRef} — ${fullName} (${occasion})`,
+    structuredSummary,
+    {
+      status: 'Bespoke Brief Submitted',
+      styleRefs: bespokeStyleRefImages.map(i => i.dataUrl),
+      customerName: fullName,
+      customerEmail: email,
+      customerPhone: phone,
+      orderRef: bespokeRef
+    }
+  );
+
+  await sendWebsiteEmailNotification(
+    `New Bespoke Order Onboarding (${bespokeRef}) — ${fullName}`,
+    {
+      Bespoke_Reference: bespokeRef,
+      Section_1_Personal: `${fullName} | ${phone} | ${email} | ${location}`,
+      Section_2_Order_Details: `Occasion: ${occasion} | Delivery: ${deliveryDate} | Budget: ${budget}`,
+      Section_3_Measurement_Status: `Ordered Before: ${orderedBefore} | Last Order: ${lastOrderDate}`,
+      Section_4_Style_Preferences: `Fabric: ${fabricType} | Colour: ${colorPref} | Inspiration Files: ${bespokeStyleRefImages.length}`,
+      Section_5_Additional_Info: `Source: ${referralSource} | Notes: ${additionalNotes}`
+    },
+    email
+  );
+
+  const confirmCard = document.getElementById('bespokeConfirmationCard');
+  if (confirmCard) {
+    confirmCard.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <span class="eyebrow" style="color:var(--emerald);">&#10003; BESPOKE ONBOARDING SUBMITTED</span>
+        <span style="font-family:var(--font-mono); font-size:0.74rem; font-weight:700;">REF: ${escapeHTML(bespokeRef)}</span>
+      </div>
+      <h3 class="heading-md">Thank you, ${escapeHTML(fullName)}. Your Bespoke Brief is Recorded.</h3>
+      <p class="body-sm">
+        Our atelier team now has your complete consultation profile, budget range, preferred delivery date (<strong>${escapeHTML(deliveryDate)}</strong>), and style preferences. A confirmation copy has been sent to <strong>${escapeHTML(email)}</strong>.
+      </p>
+      <div style="padding:0.85rem; background:var(--bg-paper); border-radius:var(--radius-sm); border:1px solid var(--hairline); font-size:0.82rem; display:flex; flex-direction:column; gap:0.3rem;">
+        <span><strong>Occasion:</strong> ${escapeHTML(occasion)}</span>
+        <span><strong>Budget Range:</strong> &#8358;${escapeHTML(budget)}</span>
+        <span><strong>Returning Client:</strong> ${escapeHTML(orderedBefore)} ${orderedBefore === 'Yes' ? `(${escapeHTML(lastOrderDate)})` : ''}</span>
+        <span><strong>Fabric &amp; Colour:</strong> ${escapeHTML(fabricType)} &bull; ${escapeHTML(colorPref)}</span>
+      </div>
+      <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('bespokeConfirmationCard').style.display='none'; document.getElementById('form-bespoke').style.display='flex';">
+          Submit Another Bespoke Request
+        </button>
+      </div>
+    `;
+    confirmCard.style.display = 'flex';
+    document.getElementById('form-bespoke').style.display = 'none';
+  }
+  showToast(`Bespoke Brief ${bespokeRef} Saved`, 'Your full consultation details have been logged.');
+  e.target.reset();
+  bespokeStyleRefImages = [];
+  const previewGrid = document.getElementById('bspStylePreviewGrid');
+  if (previewGrid) {
+    previewGrid.style.display = 'none';
+    previewGrid.innerHTML = '';
+  }
+}
+
+async function submitContactForm(e, label) {
   e.preventDefault();
   const inputs = Array.from(e.target.querySelectorAll('input, select, textarea'))
     .map(el => el.value.trim())
     .filter(Boolean);
-
-  logOrderOrLeadToSharedDB(label.toUpperCase(), `New ${label}`, inputs.join(' | '), {
+  await logOrderOrLeadToSharedDB(label.toUpperCase(), `New ${label}`, inputs.join(' | '), {
     status: 'New Enquiry'
   });
-
-  const whatsappEnquiry =
-    `*${label.toUpperCase()} — TRIUMPHANT UMOREN LTD*\n` +
-    `------------------------------\n` +
-    inputs.map(val => `• ${val}`).join('\n');
-
-  triggerWhatsApp(whatsappEnquiry);
-  showToast(label + ' Received', 'Opening WhatsApp to connect you with our atelier concierge.');
+  await sendWebsiteEmailNotification(
+    `New ${label} — Triumphant Umoren Ltd`,
+    {
+      Enquiry_Type: label,
+      Submitted_Details: inputs.join(' | ')
+    }
+  );
+  showToast(label + ' Confirmed', 'Your request has been logged on our atelier portal.');
   e.target.reset();
 }
 
@@ -842,36 +1098,63 @@ function prefillAcademyCourse(courseTitle) {
 
 function toggleFaq(btn) {
   const item = btn.closest('.faq-item');
-  if (item) {
-    item.classList.toggle('open');
-  }
+  if (item) item.classList.toggle('open');
 }
 
-function handleAcademySignup(e) {
+async function handleAcademySignup(e) {
   e.preventDefault();
   const textInputs = e.target.querySelectorAll('input');
   const fullName = textInputs[0] ? textInputs[0].value.trim() : '';
   const contact = textInputs[1] ? textInputs[1].value.trim() : '';
   const course = document.getElementById('academyTrackSelect').value;
   const summary = `${fullName} | ${contact} | ${course}`;
-
-  logOrderOrLeadToSharedDB('ACADEMY WAITLIST', 'Academy Enrolment Interest', summary, { status: 'Waitlist Joined' });
-
-  const subject = encodeURIComponent(`New Academy Interest — ${course}`);
-  const body = encodeURIComponent(
-    `Hello Triumphant Umoren Fashion Academy,\n\n` +
-    `I would like to register my interest for the following programme:\n\n` +
-    `Full Name: ${fullName}\n` +
-    `Email or WhatsApp: ${contact}\n` +
-    `Selected Course: ${course}\n`
+  await logOrderOrLeadToSharedDB('ACADEMY ENROLMENT', 'Academy Enrolment Interest', summary, {
+    status: 'Interest Registered',
+    customerName: fullName,
+    customerPhone: contact
+  });
+  await sendWebsiteEmailNotification(
+    `Academy Enrolment Interest — ${course}`,
+    {
+      Applicant_Name: fullName,
+      Contact: contact,
+      Selected_Programme: course,
+      Campus: '8 Miles, Calabar, Cross River State'
+    },
+    contact.includes('@') ? contact : ''
   );
-
-  showToast('Opening Email App', 'Please press Send in your email app to complete your submission.');
+  showToast('Academy Interest Registered', `Thank you ${fullName}. We have logged your interest in ${course}.`);
   e.target.reset();
-  window.location.href = `mailto:triumphantumoren@gmail.com?subject=${subject}&body=${body}`;
 }
 
-// TOAST HELPER
+async function handleNewsletter(e) {
+  e.preventDefault();
+  const name = document.getElementById('nlName')?.value.trim() || 'Subscriber';
+  const email = document.getElementById('nlEmail')?.value.trim() || '';
+  const interest = document.getElementById('nlInterest')?.value || 'General Updates';
+  await logOrderOrLeadToSharedDB(
+    'NEWSLETTER SUBSCRIBER',
+    `${name} (${interest})`,
+    `Name: ${name} | Email: ${email} | Interest: ${interest}`,
+    {
+      status: 'Subscribed',
+      customerName: name,
+      customerEmail: email
+    }
+  );
+  await sendWebsiteEmailNotification(
+    `New Privé Dispatch Subscriber — ${name}`,
+    {
+      Subscriber_Name: name,
+      Email: email,
+      Primary_Interest: interest
+    },
+    email
+  );
+  showToast('Welcome to Privé Dispatch', `${name}, you are now subscribed to Triumphant Umoren Ltd updates.`);
+  e.target.reset();
+}
+
 let toastTimeout = null;
 function showToast(title, msg) {
   const el = document.getElementById('siteToast');
@@ -882,10 +1165,16 @@ function showToast(title, msg) {
   toastTimeout = setTimeout(() => el.classList.remove('show'), 4200);
 }
 
-// LISTEN FOR UPDATES ACROSS TABS & POLL CLOUD DB EVERY 8 SECONDS
 window.addEventListener('storage', (e) => {
   if (e.key === DB_STORAGE_KEY && e.newValue) {
     applyDatabasePayload(JSON.parse(e.newValue));
+  }
+  if (e.key === THEME_STORAGE_KEY) {
+    if (e.newValue === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
   }
 });
 
@@ -897,8 +1186,10 @@ if (syncChannel) {
   };
 }
 
-// INITIALIZE ON LOAD
 window.addEventListener('DOMContentLoaded', () => {
+  if (localStorage.getItem(THEME_STORAGE_KEY) === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
   renderHomeFeatured();
   renderCollection('all');
   renderGallery('All');

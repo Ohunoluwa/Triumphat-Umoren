@@ -4,34 +4,42 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ADMIN PORTAL — Triumphant Umoren Ltd Catalog &amp; Atelier Manager</title>
+  <link rel="icon" type="image/jpeg" href="Media/Logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
 </head>
 <body>
-
   <!-- ========================================================================
-       FLOATING DUAL-PILL ADMIN HEADER BAR
+       FLOATING DUAL-PILL ADMIN HEADER BAR (Exact Structure from index.html)
        ======================================================================== -->
   <header class="site-header">
     <div class="dual-pill-stack">
-      
       <div class="shipping-currency-pill">
         <span id="dbSyncIndicator" style="color:var(--emerald); font-weight:700;">&#9679; CONNECTING TO SUPABASE CLOUD...</span>
+        <button type="button" onclick="loadFromCloudDB(true)" style="text-decoration:underline; font-family:var(--font-mono); font-size:0.68rem; color:var(--ink-muted);">Sync Now</button>
         <span>&middot;</span>
         <a href="index.html" target="_blank" style="text-decoration:underline; font-family:var(--font-mono); font-size:0.7rem;">Open Live Storefront &nearr;</a>
       </div>
 
       <div class="main-capsule-navbar">
         <div class="capsule-left">
-          <a href="admin.html" class="capsule-brand-btn">
-            <svg class="brand-crest-svg" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.35">
-              <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
-              <rect x="9" y="9" width="26" height="26" rx="2" />
-              <circle cx="22" cy="22" r="6.5" />
-              <path d="M22 4V11M22 33V40M4 22H11M33 22H40" stroke-linecap="round" />
-            </svg>
+          <a href="admin.html" class="capsule-brand-btn" aria-label="Triumphant Umoren Admin Home">
+            <span class="brand-logo-wrap">
+              <img
+                src="Media/Logo.jpg"
+                alt="Triumphant Umoren Ltd Logo"
+                class="brand-logo-img"
+                onerror="handleBrandLogoFallback(this)"
+              />
+              <svg class="brand-crest-svg brand-logo-fallback" style="display:none;" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.35">
+                <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
+                <rect x="9" y="9" width="26" height="26" rx="2" />
+                <circle cx="22" cy="22" r="6.5" />
+                <path d="M22 4V11M22 33V40M4 22H11M33 22H40" stroke-linecap="round" />
+              </svg>
+            </span>
             <span class="capsule-brand-wordmark">
               TRIUMPHANT UMOREN
               <small>BACKEND CMS &amp; UPLOAD PORTAL</small>
@@ -40,33 +48,75 @@
         </div>
 
         <nav class="desktop-nav desktop-nav-links" aria-label="Admin Navigation">
-          <button class="desktop-nav-link active" onclick="scrollToAdminSection('sec-upload')">1. Upload Product</button>
-          <button class="desktop-nav-link" onclick="scrollToAdminSection('sec-bank')">2. Bank Settings</button>
-          <button class="desktop-nav-link" onclick="scrollToAdminSection('sec-gallery')">3. Gallery Upload</button>
-          <button class="desktop-nav-link" onclick="scrollToAdminSection('sec-catalog')">4. Live Catalog (<span id="navCatalogCount">0</span>)</button>
-          <button class="desktop-nav-link" onclick="scrollToAdminSection('sec-orders')">5. Orders &amp; Receipts (<span id="navOrderCount">0</span>)</button>
+          <button type="button" class="desktop-nav-link active" data-sec="sec-upload" onclick="scrollToAdminSection('sec-upload')">1. Upload Product</button>
+          <button type="button" class="desktop-nav-link" data-sec="sec-bank" onclick="scrollToAdminSection('sec-bank')">2. Bank Settings</button>
+          <button type="button" class="desktop-nav-link" data-sec="sec-gallery" onclick="scrollToAdminSection('sec-gallery')">3. Gallery (<span id="navGalleryCount">0</span>)</button>
+          <button type="button" class="desktop-nav-link" data-sec="sec-catalog" onclick="scrollToAdminSection('sec-catalog')">4. Catalog (<span id="navCatalogCount">0</span>)</button>
+          <button type="button" class="desktop-nav-link" data-sec="sec-orders" onclick="scrollToAdminSection('sec-orders')">5. Orders (<span id="navOrderCount">0</span>)</button>
         </nav>
 
         <div class="capsule-icons-right">
-          <button type="button" class="capsule-icon-btn" onclick="toggleAdminTheme()" title="Toggle Dark/Light Theme">
+          <button type="button" class="capsule-icon-btn" onclick="toggleAdminTheme()" title="Toggle Dark/Light Theme" aria-label="Toggle Dark or Light Theme">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
+
           <a href="index.html" target="_blank" class="filter-pill active" style="font-size:0.68rem; padding:0.45rem 0.95rem;">
-            View Storefront &nearr;
+            Storefront &nearr;
           </a>
+
+          <button type="button" class="capsule-hamburger-btn menu-trigger-btn" onclick="openAdminMobileMenu()" aria-label="Open Admin Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="3.5" y1="6.5" x2="20.5" y2="6.5"></line>
+              <line x1="3.5" y1="12" x2="20.5" y2="12"></line>
+              <line x1="3.5" y1="17.5" x2="20.5" y2="17.5"></line>
+            </svg>
+          </button>
         </div>
       </div>
-
     </div>
   </header>
+
+  <!-- MOBILE ADMIN NAVIGATION DRAWER (<= 1024px) -->
+  <div id="adminMobileDrawer" class="frosted-nav-backdrop" onclick="if(event.target===this) closeAdminMobileMenu()">
+    <div class="frosted-nav-card">
+      <div class="frosted-nav-header">
+        <div class="frosted-monogram-lockup">
+          <img
+            src="Media/Logo.jpg"
+            alt="Triumphant Umoren Ltd Logo"
+            class="brand-logo-img"
+            onerror="handleBrandLogoFallback(this)"
+          />
+          <svg class="brand-logo-fallback" style="display:none;" width="30" height="30" viewBox="0 0 44 44" fill="none" stroke="var(--accent-terracotta)" stroke-width="1.5">
+            <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
+            <rect x="9" y="9" width="26" height="26" rx="2" />
+            <circle cx="22" cy="22" r="6.5" />
+          </svg>
+          <div>
+            <span style="font-family:var(--font-serif); font-size:0.95rem; font-weight:600; letter-spacing:0.24em; text-transform:uppercase; display:block; color:var(--ink);">TRIUMPHANT</span>
+            <span style="font-family:var(--font-mono); font-size:0.52rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--accent-terracotta); display:block;">ADMIN PORTAL</span>
+          </div>
+        </div>
+        <button type="button" class="frosted-close-btn" onclick="closeAdminMobileMenu()" aria-label="Close Menu">&times;</button>
+      </div>
+
+      <div class="frosted-nav-body">
+        <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-upload'); closeAdminMobileMenu();">1. Upload Product</button>
+        <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-bank'); closeAdminMobileMenu();">2. Bank Settings</button>
+        <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-gallery'); closeAdminMobileMenu();">3. Gallery Upload &amp; Archive</button>
+        <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-catalog'); closeAdminMobileMenu();">4. Live Catalog</button>
+        <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-orders'); closeAdminMobileMenu();">5. Orders &amp; Receipts</button>
+        <a href="index.html" target="_blank" class="btn btn-primary" style="margin-top:1.25rem; width:100%;">Open Live Storefront &nearr;</a>
+      </div>
+    </div>
+  </div>
 
   <!-- ========================================================================
        MAIN ADMIN PORTAL CONTENT
        ======================================================================== -->
   <main class="view-section active" style="padding-top:138px;">
-
     <!-- KPI OVERVIEW BAR -->
     <div class="section-pad border-bottom" style="padding-top:2rem; padding-bottom:2.5rem; background-color:var(--bg-paper);">
       <div class="container">
@@ -75,12 +125,12 @@
             <span class="eyebrow">/ATELIER COMMAND CENTRE</span>
             <h1 class="heading-xl" style="margin-top:0.35rem;">Catalog, Gallery &amp; Bank Manager</h1>
             <p class="body-sm" style="margin-top:0.4rem;">
-              Every item you publish or update here is immediately live on the customer storefront (<code>index.html</code>).
+              Every item you published or updated goes to main page.
             </p>
           </div>
           <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
             <button type="button" class="filter-pill" onclick="exportDatabaseJSON()">Export DB Backup (.json)</button>
-            <button type="button" class="filter-pill" onclick="resetDatabaseToDefaults()">Reset to Default Catalog</button>
+            <button type="button" class="filter-pill active" onclick="resetDatabaseToDefaults()">Reset to Default Catalog</button>
           </div>
         </div>
 
@@ -91,9 +141,9 @@
             <span class="body-sm" style="font-size:0.78rem;">Pants Sets &amp; Ready-to-Wear</span>
           </div>
           <div class="arch-card" style="padding:1.35rem 1.5rem; background-color:var(--bg-ivory); gap:0.4rem;">
-            <span class="eyebrow">GALLERY PHOTOS</span>
+            <span class="eyebrow">GALLERY ITEMS</span>
             <p id="statTotalGallery" class="heading-lg">0</p>
-            <span class="body-sm" style="font-size:0.78rem;">Across 7 Archive Categories</span>
+            <span class="body-sm" style="font-size:0.78rem;">Lookbook Photos &amp; Academy Reels</span>
           </div>
           <div class="arch-card" style="padding:1.35rem 1.5rem; background-color:var(--bg-ivory); gap:0.4rem;">
             <span class="eyebrow">ACTIVE BANK ACCOUNT</span>
@@ -103,7 +153,7 @@
           <div class="arch-card" style="padding:1.35rem 1.5rem; background-color:var(--bg-ivory); gap:0.4rem;">
             <span class="eyebrow" style="color:var(--emerald);">CLIENT ORDERS &amp; RECEIPTS</span>
             <p id="statTotalOrders" class="heading-lg">0</p>
-            <span class="body-sm" style="font-size:0.78rem;">Bank Transfers &amp; Enquiries</span>
+            <span class="body-sm" style="font-size:0.78rem;">Bank Transfers &amp; Bespoke Briefs</span>
           </div>
         </div>
       </div>
@@ -112,17 +162,16 @@
     <!-- ======================================================================
          SECTION 1, 2 & 3: PRODUCT UPLOAD, BANK SETTINGS & GALLERY UPLOAD
          ====================================================================== -->
-    <div id="sec-upload" class="section-pad border-bottom">
+    <div id="sec-upload" class="section-pad border-bottom" style="scroll-margin-top:115px;">
       <div class="container">
         <div class="grid-2" style="align-items:flex-start;">
-          
           <!-- FORM 1: PUBLISH NEW PANTS SET OR READY-TO-WEAR ITEM -->
           <div class="arch-card">
             <div>
               <span class="eyebrow">1. PUBLISH NEW PANTS SET OR READY-TO-WEAR ITEM</span>
               <h2 class="heading-lg" style="margin-top:0.4rem;">Upload Product to Storefront</h2>
               <p class="body-sm" style="margin-top:0.35rem;">
-                Fill in the product details below. Upload a photo directly from your device or paste an image URL.
+                Fill in the product details below. Upload a photo directly from your device or paste a <code>Media/</code> path/URL.
               </p>
 
               <form id="adminProductForm" onsubmit="handleAddCMSProduct(event)" style="display:flex; flex-direction:column; gap:0.95rem; margin-top:1.5rem;">
@@ -133,7 +182,7 @@
                   </div>
                   <div>
                     <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Price in NGN (₦) *</label>
-                    <input type="number" id="cmsPrice" required class="input-field" placeholder="e.g. 98000" />
+                    <input type="number" id="cmsPrice" required min="0" step="100" class="input-field" placeholder="e.g. 98000" />
                   </div>
                   <div>
                     <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Collection Category *</label>
@@ -159,7 +208,7 @@
 
                 <div>
                   <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Available Sizes (Comma-Separated)</label>
-                  <input type="text" id="cmsSizes" class="input-field" value="UK 6, UK 8, UK 10, UK 12, UK 14, UK 16, UK 18, Custom Fit" />
+                  <input type="text" id="cmsSizes" class="input-field" value="UK 6, UK 8, UK 10, UK 12, UK 14, UK 16, UK 18, UK 20, Custom Fit" />
                 </div>
 
                 <div class="form-grid-2">
@@ -168,13 +217,13 @@
                     <input type="file" id="cmsImageFile" accept="image/*" class="input-field" onchange="previewProductImage(this)" />
                   </div>
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Or Paste Image URL</label>
-                    <input type="url" id="cmsImageUrl" class="input-field" placeholder="https://..." oninput="previewProductUrl(this.value)" />
+                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Or Paste Image Path / URL</label>
+                    <input type="text" id="cmsImageUrl" class="input-field" placeholder="Media/Pants.jpg or https://..." oninput="previewProductUrl(this.value)" />
                   </div>
                 </div>
 
                 <div id="cmsImagePreviewWrap" style="display:none; align-items:center; gap:1rem; padding:0.75rem; background:var(--bg-ivory); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
-                  <img id="cmsImagePreview" src="" alt="Preview" style="width:64px; height:84px; object-fit:cover; border-radius:6px;" />
+                  <img id="cmsImagePreview" src="" alt="Product Preview" style="width:64px; height:84px; object-fit:cover; border-radius:6px;" />
                   <div>
                     <span class="eyebrow" style="color:var(--emerald);">IMAGE READY FOR UPLOAD</span>
                     <p class="body-sm" style="font-size:0.78rem;">Optimized for instant storefront rendering.</p>
@@ -186,7 +235,7 @@
                   <textarea id="cmsDetails" rows="3" required class="input-field" placeholder="Describe the silhouette, fabric weight, and tailoring finish..."></textarea>
                 </div>
 
-                <button type="submit" class="btn btn-primary" style="width:100%;">
+                <button type="submit" id="cmsProductSubmitBtn" class="btn btn-primary" style="width:100%;">
                   + Publish Product to Live Catalog &rarr;
                 </button>
               </form>
@@ -195,9 +244,8 @@
 
           <!-- RIGHT COLUMN: BANK SETTINGS + GALLERY UPLOAD -->
           <div style="display:flex; flex-direction:column; gap:1.75rem;">
-            
             <!-- FORM 2: UPDATE CORPORATE BANK TRANSFER ACCOUNT -->
-            <div id="sec-bank" class="arch-card">
+            <div id="sec-bank" class="arch-card" style="scroll-margin-top:115px;">
               <div>
                 <span class="eyebrow">2. UPDATE CORPORATE BANK TRANSFER ACCOUNT</span>
                 <h2 class="heading-md" style="margin-top:0.4rem;">Storefront Bank-Transfer Details</h2>
@@ -220,20 +268,20 @@
                     <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Corporate Account Name *</label>
                     <input type="text" id="cmsAcctHolderInput" required class="input-field" value="Triumphant Umoren Ltd" />
                   </div>
-                  <button type="submit" class="btn btn-terracotta" style="width:100%;">
+                  <button type="submit" id="cmsBankSubmitBtn" class="btn btn-terracotta" style="width:100%;">
                     Save Corporate Bank Info &rarr;
                   </button>
                 </form>
               </div>
             </div>
 
-            <!-- FORM 3: UPLOAD PHOTO TO VISUAL ARCHIVE / GALLERY -->
-            <div id="sec-gallery" class="arch-card">
+            <!-- FORM 3: UPLOAD PHOTO OR VIDEO TO VISUAL ARCHIVE / GALLERY -->
+            <div id="sec-gallery" class="arch-card" style="scroll-margin-top:115px;">
               <div>
                 <span class="eyebrow">3. PUBLISH TO HOUSE LOOKBOOK &amp; GALLERY</span>
                 <h2 class="heading-md" style="margin-top:0.4rem;">Add Visual Archive Item</h2>
                 <p class="body-sm" style="margin-top:0.35rem;">
-                  Adds new photography directly to View 7 (Gallery) on the customer website.
+                  Adds new photography or video reels directly to the Gallery view on <code>index.html</code>.
                 </p>
 
                 <form id="adminGalleryForm" onsubmit="handleAddGalleryItem(event)" style="display:flex; flex-direction:column; gap:0.85rem; margin-top:1.25rem;">
@@ -246,12 +294,8 @@
                       <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Gallery Category *</label>
                       <select id="galCategory" class="input-field">
                         <option value="Pants Sets">Pants Sets</option>
-                        <option value="Corporate Wear">Corporate Wear</option>
                         <option value="Bespoke">Bespoke</option>
-                        <option value="Events">Events</option>
-                        <option value="Behind the Scenes">Behind the Scenes</option>
                         <option value="Fashion Academy/Training">Fashion Academy/Training</option>
-                        <option value="Brand/Team">Brand/Team</option>
                       </select>
                     </div>
                   </div>
@@ -262,28 +306,39 @@
                       <input type="file" id="galImageFile" accept="image/*" class="input-field" onchange="previewGalleryImage(this)" />
                     </div>
                     <div>
-                      <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Or Paste Image URL</label>
-                      <input type="url" id="galImageUrl" class="input-field" placeholder="https://..." />
+                      <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Or Paste Image Path / URL</label>
+                      <input type="text" id="galImageUrl" class="input-field" placeholder="Media/sleeve.jpg or https://..." oninput="previewGalleryUrl(this.value)" />
                     </div>
                   </div>
 
-                  <button type="submit" class="btn btn-outline" style="width:100%;">
-                    + Upload Photo to Storefront Gallery &rarr;
+                  <div>
+                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Optional Video Path / URL (.mp4 / .mov)</label>
+                    <input type="text" id="galVideoUrl" class="input-field" placeholder="e.g. Media/VID-20261130-WA0007.mp4" />
+                  </div>
+
+                  <div id="galImagePreviewWrap" style="display:none; align-items:center; gap:1rem; padding:0.75rem; background:var(--bg-ivory); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
+                    <img id="galImagePreview" src="" alt="Gallery Preview" style="width:64px; height:84px; object-fit:cover; border-radius:6px;" />
+                    <div>
+                      <span class="eyebrow" style="color:var(--emerald);">GALLERY MEDIA READY</span>
+                      <p class="body-sm" style="font-size:0.78rem;">Ready to publish to the storefront lookbook.</p>
+                    </div>
+                  </div>
+
+                  <button type="submit" id="cmsGallerySubmitBtn" class="btn btn-outline" style="width:100%;">
+                    + Upload Item to Storefront Gallery &rarr;
                   </button>
                 </form>
               </div>
             </div>
-
           </div>
-
         </div>
       </div>
     </div>
 
     <!-- ======================================================================
-         SECTION 4: LIVE CATALOG INVENTORY MANAGER
+         SECTION 4: LIVE CATALOG & GALLERY INVENTORY MANAGER
          ====================================================================== -->
-    <div id="sec-catalog" class="section-pad border-bottom" style="background-color:var(--bg-surface);">
+    <div id="sec-catalog" class="section-pad border-bottom" style="background-color:var(--bg-surface); scroll-margin-top:115px;">
       <div class="container">
         <div class="section-header-split">
           <div>
@@ -291,36 +346,57 @@
             <h2 class="heading-lg" style="margin-top:0.4rem;">Manage Published Collection Pieces</h2>
           </div>
           <div class="filter-bar">
-            <button class="filter-pill active" data-admin-filter="all" onclick="renderAdminCatalog('all')">All</button>
-            <button class="filter-pill" data-admin-filter="pants-sets" onclick="renderAdminCatalog('pants-sets')">Pants Sets</button>
-            <button class="filter-pill" data-admin-filter="rtw" onclick="renderAdminCatalog('rtw')">Ready-to-Wear</button>
+            <button type="button" class="filter-pill active" data-admin-filter="all" onclick="renderAdminCatalog('all')">All</button>
+            <button type="button" class="filter-pill" data-admin-filter="pants-sets" onclick="renderAdminCatalog('pants-sets')">Pants Sets</button>
+            <button type="button" class="filter-pill" data-admin-filter="rtw" onclick="renderAdminCatalog('rtw')">Ready-to-Wear</button>
           </div>
         </div>
-
         <div id="adminCatalogGrid" class="grid-3"></div>
+
+        <!-- PUBLISHED GALLERY ITEMS MANAGER -->
+        <div style="margin-top:4rem; padding-top:3rem; border-top:1px solid var(--hairline);">
+          <div class="section-header-split" style="margin-bottom:2rem;">
+            <div>
+              <span class="eyebrow">HOUSE LOOKBOOK &amp; ACADEMY ARCHIVE</span>
+              <h3 class="heading-md" style="margin-top:0.3rem;">Manage Published Gallery Items</h3>
+            </div>
+            <div class="filter-bar">
+              <button type="button" class="filter-pill active" data-gal-filter="all" onclick="renderAdminGallery('all')">All</button>
+              <button type="button" class="filter-pill" data-gal-filter="Bespoke" onclick="renderAdminGallery('Bespoke')">Bespoke</button>
+              <button type="button" class="filter-pill" data-gal-filter="Pants Sets" onclick="renderAdminGallery('Pants Sets')">Pants Sets</button>
+              <button type="button" class="filter-pill" data-gal-filter="Fashion Academy/Training" onclick="renderAdminGallery('Fashion Academy/Training')">Fashion Academy/Training</button>
+            </div>
+          </div>
+          <div id="adminGalleryGrid" class="grid-4"></div>
+        </div>
       </div>
     </div>
 
     <!-- ======================================================================
          SECTION 5: INCOMING BANK-TRANSFER ORDERS, RECEIPTS & ENQUIRIES
          ====================================================================== -->
-    <div id="sec-orders" class="section-pad">
+    <div id="sec-orders" class="section-pad" style="scroll-margin-top:115px;">
       <div class="container">
         <div class="section-header-split">
           <div>
             <span class="eyebrow">5. CLIENT CONCIERGE &amp; UPLOADED BANK RECEIPTS</span>
             <h2 class="heading-lg" style="margin-top:0.4rem;">Incoming Storefront Orders &amp; Receipt Verification</h2>
             <p class="body-sm" style="margin-top:0.35rem;">
-              Inspect customer bank transfer receipts, mark orders as Paid &amp; Verified, and send 1-click WhatsApp confirmations back to the customer.
+              Inspect customer bank transfer receipts, bespoke onboarding briefs, mark orders as Paid &amp; Verified, and send 1-click WhatsApp confirmations.
             </p>
           </div>
-          <button class="btn-text" onclick="clearAllOrders()">Clear All Order Logs</button>
+          <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+            <div class="filter-bar">
+              <button type="button" class="filter-pill active" data-order-filter="all" onclick="renderAdminOrders('all')">All</button>
+              <button type="button" class="filter-pill" data-order-filter="pending" onclick="renderAdminOrders('pending')">Pending</button>
+              <button type="button" class="filter-pill" data-order-filter="verified" onclick="renderAdminOrders('verified')">Verified</button>
+            </div>
+            <button type="button" class="btn-text" onclick="clearAllOrders()">Clear All Order Logs</button>
+          </div>
         </div>
-
         <div id="adminOrdersList" class="grid-2"></div>
       </div>
     </div>
-
   </main>
 
   <!-- TOAST NOTIFICATION -->

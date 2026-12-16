@@ -31,15 +31,23 @@
       <!-- PILL 2: Main Floating Frosted Capsule Navbar -->
       <div class="main-capsule-navbar">
         
-        <!-- Left: Geometric Filigree Crest + TRIUMPHANT UMOREN Wordmark -->
+        <!-- Left: Brand Logo + TRIUMPHANT UMOREN Wordmark -->
         <div class="capsule-left">
           <button type="button" class="capsule-brand-btn" onclick="navigateTo('home')" aria-label="Triumphant Umoren Home">
-            <svg class="brand-crest-svg" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.35">
-              <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
-              <rect x="9" y="9" width="26" height="26" rx="2" />
-              <circle cx="22" cy="22" r="6.5" />
-              <path d="M22 4V11M22 33V40M4 22H11M33 22H40" stroke-linecap="round" />
-            </svg>
+            <span class="brand-logo-wrap">
+              <img
+                src="Media/Logo.png"
+                alt="Triumphant Umoren Ltd Logo"
+                class="brand-logo-img"
+                onerror="handleBrandLogoFallback(this)"
+              />
+              <svg class="brand-crest-svg brand-logo-fallback" style="display:none;" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.35">
+                <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
+                <rect x="9" y="9" width="26" height="26" rx="2" />
+                <circle cx="22" cy="22" r="6.5" />
+                <path d="M22 4V11M22 33V40M4 22H11M33 22H40" stroke-linecap="round" />
+              </svg>
+            </span>
             <span class="capsule-brand-wordmark">
               TRIUMPHANT UMOREN
               <small>CALABAR &bull; ATELIER &amp; ACADEMY</small>
@@ -136,7 +144,13 @@
       
       <div class="frosted-nav-header">
         <div class="frosted-monogram-lockup">
-          <svg width="30" height="30" viewBox="0 0 44 44" fill="none" stroke="var(--accent-terracotta)" stroke-width="1.5">
+          <img
+            src="Media/Logo.jpg"
+            alt="Triumphant Umoren Ltd Logo"
+            class="brand-logo-img"
+            onerror="handleBrandLogoFallback(this)"
+          />
+          <svg class="brand-logo-fallback" style="display:none;" width="30" height="30" viewBox="0 0 44 44" fill="none" stroke="var(--accent-terracotta)" stroke-width="1.5">
             <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
             <rect x="9" y="9" width="26" height="26" rx="2" />
             <circle cx="22" cy="22" r="6.5" />
@@ -155,11 +169,28 @@
       </div>
 
       <nav class="frosted-nav-body" aria-label="Site Directory">
-        
+        <!-- 1. Home -->
         <button type="button" class="nav-direct-row" onclick="navigateTo('home'); toggleMobileMenu(false)">
           <span>Home</span>
         </button>
-        <!-- 1. Shop -->
+
+       <!-- 2. The House -->
+        <div class="nav-accordion-group">
+          <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
+            <span>The House</span>
+            <svg class="nav-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="nav-accordion-panel">
+            <button type="button" class="nav-sub-link" onclick="navigateTo('about'); toggleMobileMenu(false)">About Triumphant Umoren Ltd</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('president'); toggleMobileMenu(false)">Meet the President (Triumphant Umoren)</button>
+            <button type="button" class="nav-sub-link" onclick="navigateTo('president'); toggleMobileMenu(false)">Bezaleel Creative Community</button>
+          </div>
+        </div>
+
+
+        <!-- 3. Shop -->
         <div class="nav-accordion-group open">
           <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
             <span>Shop</span>
@@ -174,30 +205,7 @@
           </div>
         </div>
 
-        <!-- 2. Ready to Wear -->
-        <!-- <div class="nav-accordion-group open">
-          <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
-            <span>Ready to Wear</span>
-            <svg class="nav-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </button>
-          <div class="nav-accordion-panel">
-            <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('all'); toggleMobileMenu(false)">All Ready-to-Wear</button>
-            <div style="display:flex; flex-direction:column; gap:0.45rem;">
-              <span class="nav-sub-link" style="color:var(--ink); font-weight:600; cursor:default;">Collections</span>
-              <div class="nav-nested-group">
-                <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('all'); toggleMobileMenu(false)">All Collections</button>
-               <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('rtw'); toggleMobileMenu(false)">The Executive Edit</button> -->
-                <!-- <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('pants-sets'); toggleMobileMenu(false)">By Her Grace Sets</button>
-                <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('pants-sets'); toggleMobileMenu(false)">Sovereign Tailoring</button> -->
-              <!-- </div>
-            </div>
-            <button type="button" class="nav-sub-link" onclick="navigateTo('collection'); filterCollection('rtw'); toggleMobileMenu(false)">New Arrivals</button>
-          </div>
-        </div> -->
-
-        <!-- 3. Bespoke & Atelier -->
+        <!-- 4. Bespoke & Atelier -->
         <div class="nav-accordion-group">
           <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
             <span>Bespoke &amp; Atelier</span>
@@ -207,14 +215,14 @@
           </button>
           <div class="nav-accordion-panel">
             <button type="button" class="nav-sub-link" onclick="navigateTo('services'); toggleMobileMenu(false)">All Services</button>
-            <button type="button" class="nav-sub-link" onclick="openBookingTab('bespoke', 'Bespoke Corporate Wear (Suit / Pants Suit)'); toggleMobileMenu(false)">Corporate Wear &amp; Suits</button>
-            <button type="button" class="nav-sub-link" onclick="openBookingTab('bespoke', 'Bespoke Occasion / Wedding / Dinner Wear'); toggleMobileMenu(false)">Occasion &amp; Bridal Wear</button>
+            <button type="button" class="nav-sub-link" onclick="openBookingTab('bespoke', 'Corporate / Executive Wear'); toggleMobileMenu(false)">Corporate Wear &amp; Suits</button>
+            <button type="button" class="nav-sub-link" onclick="openBookingTab('bespoke', 'Bridal / Occasion Couture'); toggleMobileMenu(false)">Occasion &amp; Bridal Wear</button>
             <button type="button" class="nav-sub-link" onclick="openBookingTab('consultation', '1-on-1 Fashion & Wardrobe Consultation'); toggleMobileMenu(false)">Fashion Consultation</button>
             <button type="button" class="nav-sub-link" onclick="openBookingTab('consultation', 'Institutional Tutoring for Partner Fashion Academy'); toggleMobileMenu(false)">Institutional Tutoring</button>
           </div>
         </div>
 
-        <!-- 4. Fashion Academy -->
+        <!-- 5. Fashion Academy -->
         <div class="nav-accordion-group">
           <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
             <span>Fashion Academy</span>
@@ -231,25 +239,9 @@
           </div>
         </div>
 
-        <!-- 5. The House -->
-        <div class="nav-accordion-group">
-          <button type="button" class="nav-accordion-trigger" onclick="toggleNavAccordion(this)">
-            <span>The House</span>
-            <svg class="nav-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </button>
-          <div class="nav-accordion-panel">
-            <button type="button" class="nav-sub-link" onclick="navigateTo('about'); toggleMobileMenu(false)">About Triumphant Umoren Ltd</button>
-            <button type="button" class="nav-sub-link" onclick="navigateTo('president'); toggleMobileMenu(false)">Meet the President (Triumphant Umoren)</button>
-            <button type="button" class="nav-sub-link" onclick="navigateTo('president'); toggleMobileMenu(false)">Bezaleel Creative Community</button>
-          </div>
-        </div>
-
         <button type="button" class="nav-direct-row" onclick="navigateTo('gallery'); toggleMobileMenu(false)">
           <span>Gallery</span>
         </button>
-
         <button type="button" class="nav-direct-row" style="border-bottom:none;" onclick="navigateTo('contact'); toggleMobileMenu(false)">
           <span>Atelier &amp; Contact</span>
         </button>
@@ -266,18 +258,11 @@
          ====================================================================== -->
     <section id="view-home" class="view-section active">
       <div class="hero-stage">
-        <div class="hero-grid-lines">
-          <div class="hero-grid-col"></div>
-          <div class="hero-grid-col"></div>
-          <div class="hero-grid-col"></div>
-          <div class="hero-grid-col"></div>
-        </div>
         <div id="heroBgNumeral" class="hero-bg-numeral">26</div>
         <div class="hero-top-meta">
           <span id="heroTopLeftTag">/BESPOKE &amp; RTW &mdash; LOOKBOOK 2026</span>
           <span id="heroTopRightTag">#STYLED FOR EXCELLENCE</span>
         </div>
-
         <div class="hero-main-grid">
           <div class="hero-left-col">
             <h1 id="heroTitleLeft" class="hero-split-title">
@@ -288,7 +273,6 @@
               Explore curated pants-set collections, executive corporate suiting, and occasion couture crafted for modern leadership.
             </p>
           </div>
-
           <div class="hero-portrait-wrap">
             <div class="hero-portrait-frame">
               <img 
@@ -304,7 +288,6 @@
                     Close &times;
                   </button>
                 </div>
-
                 <video
                   id="heroReelVideo"
                   src=""
@@ -314,7 +297,6 @@
                   preload="metadata"
                   onerror="handleHeroVideoError()"
                 ></video>
-
                 <div id="heroVideoFallback" style="display:none; margin:auto;">
                   <div class="video-play-ring">&#9654;</div>
                   <h3 id="heroVideoFallbackTitle" class="heading-md" style="color:#fff;">Signature Pants Sets Reel</h3>
@@ -329,7 +311,6 @@
               <span id="heroBadgeLabel" class="lbl">Signature Looks &mdash; Pants Sets</span>
             </div>
           </div>
-
           <div class="hero-right-col">
             <h2 id="heroTitleRight" class="hero-split-title">
               commands<br/>
@@ -337,7 +318,7 @@
             </h2>
             <div style="display:flex; align-items:center; gap:0.65rem;">
               <button class="filter-pill" onclick="toggleHeroVideo()" id="heroVideoToggleBtn">
-                &#9654; Video Reel Placeholder
+                &#9654; Watch Lookbook Reel
               </button>
             </div>
             <div class="hero-vertical-rail">
@@ -345,7 +326,6 @@
             </div>
           </div>
         </div>
-
         <div class="hero-bottom-bar">
           <div class="hero-pager-group">
             <span id="heroCounterText" style="font-family:var(--font-mono); font-size:0.8rem; letter-spacing:0.18em;">01 / 03</span>
@@ -367,23 +347,29 @@
         </div>
       </div>
 
-      <!-- 1.2 BRIEF BRAND INTRODUCTION / MANIFESTO -->
+      <!-- 1.2 BRIEF BRAND INTRODUCTION / BRAND OVERVIEW -->
       <div class="section-pad border-bottom">
         <div class="container" style="max-width: 960px; text-align: center;">
-          <span class="eyebrow">01 &mdash; ABOUT TRIUMPHANT UMOREN LTD</span>
+          <span class="eyebrow">01 &mdash; BRAND OVERVIEW</span>
           <h2 class="heading-lg" style="margin-top: 1.25rem;">
-            Raising a Generation of Confident, Purpose-Driven Creatives Through Fashion &amp; Faith.
+            A Fashion House &amp; Creative Education Brand Built on True Craftsmanship.
           </h2>
           <p class="body-lead" style="margin-top: 1.5rem;">
-            Triumphant Umoren Ltd is a fashion and creative education brand committed to raising a generation of creatives who are confident, purpose-driven, and equipped to make meaningful impact.
+            Triumphant Umoren Ltd is a fashion house and creative education brand built on true craftsmanship.
+          </p>
+          <p class="body-sm" style="margin-top: 1.1rem; max-width: 820px; margin-left: auto; margin-right: auto;">
+            We specialise in the art of garment making, from pattern drafting and precise cutting to expert sewing, fitting, and finishing. We create bespoke pieces, ready to wear collections, and statement garments that are beautifully constructed, modest, elegant, and made to fit with dignity and confidence.
           </p>
           <p class="body-sm" style="margin-top: 1rem; max-width: 820px; margin-left: auto; margin-right: auto;">
-            Through fashion, education, and the transformative power of God&rsquo;s love, we create garments that inspire healing, dignity, and confidence while equipping aspiring fashion creatives with practical skills and excellence in their craft. We are building a global legacy that extends beyond clothing &mdash; creating platforms, schools, and institutions that restore purpose, develop creative capacity, and transform lives.
+            Through fashion, education, and the transformative power of God&rsquo;s love, we create garments that inspire healing, dignity, and confidence, while equipping aspiring fashion creatives with practical skills and excellence in their craft.
+          </p>
+          <p class="body-sm" style="margin-top: 1rem; max-width: 820px; margin-left: auto; margin-right: auto;">
+            We are building a global legacy that extends beyond clothing, creating platforms, schools, and institutions that restore purpose, develop creative capacity, and transform lives.
           </p>
           <div class="grid-3 border-top" style="margin-top: 3.5rem; padding-top: 2.75rem; text-align: center;">
             <div>
-              <p class="heading-md">Healing Garments</p>
-              <p class="eyebrow-muted" style="margin-top: 0.35rem;">Bespoke, Corporate &amp; Pants Sets</p>
+              <p class="heading-md">True Craftsmanship</p>
+              <p class="eyebrow-muted" style="margin-top: 0.35rem;">Pattern Drafting, Fitting &amp; Finishing</p>
             </div>
             <div>
               <p class="heading-md">Creative Education</p>
@@ -476,7 +462,6 @@
                 alt="President of Triumphant Umoren Ltd"
                 style="width:100%; height:100%; object-position:top;"
               />
-              <!-- <span class="slot-tag">[PRESIDENT PORTRAIT PLACEHOLDER]</span> -->
             </div>
             <div>
               <span class="eyebrow">04 &mdash; LEADERSHIP</span>
@@ -515,33 +500,82 @@
             Garments That Inspire Healing, Dignity &amp; Confidence.
           </h1>
           <p class="body-lead" style="margin-top: 1.25rem;">
-            Triumphant Umoren Ltd is a fashion and creative education brand committed to raising a generation of creatives who are confident, purpose-driven, and equipped to make meaningful impact.
+            Triumphant Umoren Ltd is a fashion house and creative education brand built on true craftsmanship.
           </p>
         </div>
       </div>
-
       <div class="section-pad border-bottom">
-        <div class="container asymmetric-split">
-          <div>
-            <span class="eyebrow">01 / ABOUT THE BRAND</span>
-            <h2 class="heading-lg" style="margin-top: 0.65rem;">Building a Global Legacy Beyond Clothing</h2>
-            <p class="body-sm" style="margin-top: 1.25rem;">
-              <strong>Triumphant Umoren Ltd</strong> is a fashion and creative education brand committed to raising a generation of creatives who are confident, purpose-driven, and equipped to make meaningful impact.
-            </p>
-            <p class="body-sm" style="margin-top: 1rem;">
-              Through fashion, education, and the transformative power of God&rsquo;s love, we create garments that inspire healing, dignity, and confidence while equipping aspiring fashion creatives with practical skills and excellence in their craft.
-            </p>
-            <p class="body-sm" style="margin-top: 1rem;">
-              We are building a global legacy that extends beyond clothing &mdash; creating platforms, schools, and institutions that restore purpose, develop creative capacity, and transform lives.
-            </p>
+        <div class="container about-overview-editorial">
+          <!-- Balanced 2-Column Editorial Header -->
+          <div class="about-editorial-header">
+            <div class="about-editorial-lead">
+              <span class="eyebrow">01 / BRAND OVERVIEW</span>
+              <h2 class="heading-lg" style="margin-top: 0.65rem;">Building a Global Legacy Beyond Clothing</h2>
+              <p class="about-editorial-quote">
+                &ldquo;From pattern drafting and precise cutting to expert sewing, fitting, and finishing—made to fit with dignity and confidence.&rdquo;
+              </p>
+            </div>
+            <div class="about-editorial-body">
+              <p class="body-sm">
+                <strong>Triumphant Umoren Ltd</strong> is a fashion house and creative education brand built on true craftsmanship.
+              </p>
+              <p class="body-sm">
+                We specialise in the art of garment making, from pattern drafting and precise cutting to expert sewing, fitting, and finishing. We create bespoke pieces, ready to wear collections, and statement garments that are beautifully constructed, modest, elegant, and made to fit with dignity and confidence.
+              </p>
+              <p class="body-sm">
+                Through fashion, education, and the transformative power of God&rsquo;s love, we create garments that inspire healing, dignity, and confidence, while equipping aspiring fashion creatives with practical skills and excellence in their craft.
+              </p>
+              <p class="body-sm">
+                We are building a global legacy that extends beyond clothing, creating platforms, schools, and institutions that restore purpose, develop creative capacity, and transform lives.
+              </p>
+            </div>
           </div>
-          <div style="position:relative; border-radius:var(--radius-lg); overflow:hidden; aspect-ratio:16/11; border:1px solid var(--hairline-strong);">
-            <img src="Media/Banner.jpg" alt="Atelier Story" style="width:100%; height:100%;" />
-            <!-- <span class="slot-tag">[BRAND STORY IMAGE PLACEHOLDER]</span> -->
+
+          <!-- Full-Width Luxury Dark Showcase Stage (Zero Cropping on All Screens) -->
+          <div class="tu-poster-showcase">
+            <div class="tu-poster-media">
+              <img
+                src="Media/Banner.jpg"
+                alt="Triumphant Umoren Ltd — Our Services and Training Programs"
+              />
+            </div>
+            <div class="tu-poster-panel">
+              <span class="eyebrow">ATELIER &amp; ACADEMY DIRECTORY</span>
+              <h3 class="heading-lg tu-poster-heading">
+                Crafted for Dignity. Trained for Excellence.
+              </h3>
+              <p class="tu-poster-subtext">
+                Explore our bespoke tailoring services and structured hands-on fashion design cohorts in Calabar.
+              </p>
+
+              <div class="tu-poster-highlights">
+                <div class="tu-poster-highlight-item">
+                  <span class="tu-highlight-tag">01 &bull; FASHION HOUSE</span>
+                  <p>Bespoke Tailoring (Corporate, Casual &amp; Bridal), Ready-to-Wear Collections, Fashion Consultation &amp; Asoebi Services.</p>
+                </div>
+                <div class="tu-poster-highlight-item">
+                  <span class="tu-highlight-tag">02 &bull; TRAINING PROGRAMS</span>
+                  <p>Structured practical training across <strong>Beginners</strong>, <strong>Intermediate</strong>, and <strong>Advanced</strong> levels.</p>
+                </div>
+              </div>
+
+              <div class="tu-poster-meta">
+                <span><strong>Studio Location:</strong> Technical Community, End of Tarred Road, Calabar</span>
+                <span><strong>Direct Concierge:</strong> +234 814 228 2502</span>
+              </div>
+
+              <div class="tu-poster-actions">
+                <button type="button" class="btn btn-terracotta" onclick="openBookingTab('bespoke')">
+                  Request Bespoke Order &rarr;
+                </button>
+                <button type="button" class="btn tu-btn-gold-outline" onclick="navigateTo('academy')">
+                  Explore Academy
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-
       <div class="section-pad border-bottom" style="background-color: var(--bg-surface);">
         <div class="container">
           <div style="text-align:center; max-width:680px; margin:0 auto 3.5rem;">
@@ -584,12 +618,10 @@
           </div>
         </div>
       </div>
-
       <div class="section-pad">
         <div class="container asymmetric-split">
           <div style="position:relative; border-radius:var(--radius-lg); overflow:hidden; aspect-ratio:4/5; border:1px solid var(--hairline-strong);">
             <img src="Media/President.jpg" alt="President Triumphant Umoren" style="width:100%; height:100%; object-position:top;" />
-            <span class="slot-tag"></span>
           </div>
           <div>
             <span class="eyebrow">03 / MEET THE PRESIDENT</span>
@@ -622,7 +654,6 @@
           <div class="asymmetric-split" style="align-items: flex-start;">
             <div style="position:relative; border-radius:var(--radius-lg); overflow:hidden; aspect-ratio:4/5; border:1px solid var(--hairline-strong); box-shadow:var(--shadow-elevated);">
               <img src="Media/President.jpg" alt="Triumphant Umoren Executive Portrait" style="width:100%; height:100%; object-position:top;" />
-              <!-- <span class="slot-tag">[DEDICATED PRESIDENT PORTRAIT SLOT]</span> -->
             </div>
             <div>
               <span class="eyebrow">EXECUTIVE LEADERSHIP PROFILE</span>
@@ -663,7 +694,6 @@
           </div>
         </div>
       </div>
-
       <div class="section-pad">
         <div class="container">
           <div class="grid-3">
@@ -717,7 +747,6 @@
           </p>
         </div>
       </div>
-
       <div class="section-pad">
         <div class="container" style="display:flex; flex-direction:column; gap:4rem;">
           <div class="grid-2">
@@ -739,11 +768,10 @@
                   <div class="garment-tag">Tailored Skirt Suits</div>
                 </div>
               </div>
-              <button class="btn btn-primary" onclick="openBookingTab('bespoke', 'Bespoke Corporate Wear (Suit / Pants Suit)')">
+              <button class="btn btn-primary" onclick="openBookingTab('bespoke', 'Corporate / Executive Wear')">
                 Commission Corporate Wear &rarr;
               </button>
             </div>
-
             <div class="arch-card">
               <div>
                 <span class="eyebrow">02 / BESPOKE &amp; CUSTOM CLOTHING</span>
@@ -760,12 +788,11 @@
                   <div class="garment-tag">Red-Carpet &amp; Gala Attire</div>
                 </div>
               </div>
-              <button class="btn btn-terracotta" onclick="openBookingTab('bespoke', 'Bespoke Occasion / Wedding / Dinner Wear')">
+              <button class="btn btn-terracotta" onclick="openBookingTab('bespoke', 'Bridal / Wedding / Dinner Occasion Wear')">
                 Commission Occasion Couture &rarr;
               </button>
             </div>
           </div>
-
           <div class="grid-4">
             <div class="arch-card" style="background-color: var(--bg-paper);">
               <div>
@@ -831,7 +858,7 @@
               <span class="eyebrow">05 &mdash; SHOP THE COLLECTION</span>
               <h1 class="heading-xl" style="margin-top:0.5rem;">Signature Pants Sets &amp; Ready-to-Wear</h1>
               <p class="body-sm" style="margin-top:0.75rem; max-width:600px;">
-                Order our current Pants-Set Collection via direct <strong>Bank-Transfer Checkout</strong> with instant receipt upload or request custom sizing.
+                Complete your Ready-to-Wear order directly on the website via our <strong>Bank-Transfer Checkout</strong> with instant receipt upload and immediate order confirmation.
               </p>
             </div>
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:0.75rem;">
@@ -951,7 +978,6 @@
                 Apply for Beginners Course &rarr;
               </button>
             </div>
-
             <div style="display:flex; flex-direction:column; gap:2rem;">
               <div class="arch-card">
                 <div>
@@ -1007,7 +1033,6 @@
                   Apply for Intermediate Course &rarr;
                 </button>
               </div>
-
               <div class="grid-2" style="gap:1.25rem;">
                 <div class="arch-card" style="padding:1.75rem; background-color:var(--bg-paper);">
                   <div>
@@ -1039,52 +1064,79 @@
         </div>
       </div>
 
+      <!-- 02 / PREVIOUS TRAINING & PRACTICAL SESSIONS (REAL STUDIO PHOTOS & VIDEOS) -->
       <div class="section-pad border-bottom">
         <div class="container">
           <div class="section-header-split">
             <div>
               <span class="eyebrow">02 / PREVIOUS TRAINING &amp; PRACTICAL SESSIONS</span>
-              <h2 class="heading-lg" style="margin-top:0.5rem;">Hands-On Training at Our 8 Miles, Calabar Studio</h2>
+              <h2 class="heading-lg" style="margin-top:0.5rem;">Inside Our 8 Miles, Calabar Studio &amp; Academy</h2>
+              <p class="body-sm" style="margin-top:0.5rem; max-width:650px;">
+                Watch live studio practicals, pattern drafting demonstrations, and student garment construction sessions from our Calabar cohorts.
+              </p>
             </div>
-            <button class="btn-text" onclick="openBookingTab('consultation', 'Institutional Tutoring for Partner Fashion Academy')">
-              Book Institutional Guest Tutoring &rarr;
-            </button>
+            <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
+              <button class="btn btn-outline" onclick="navigateTo('gallery'); filterGallery('Fashion Academy/Training')">
+                View Full Academy Gallery &rarr;
+              </button>
+              <button class="btn-text" onclick="openBookingTab('consultation', 'Institutional Tutoring for Partner Fashion Academy')">
+                Book Institutional Guest Tutoring &rarr;
+              </button>
+            </div>
           </div>
+
           <div class="grid-4">
+            <!-- Card 1: Academy Practical Session Video Reel -->
+            <div class="product-card">
+              <div class="product-media academy-video-media" style="aspect-ratio:4/3;">
+                <video
+                  src="Media/VID-20261130-WA0007.mp4"
+                  poster="Media/sleeve.jpg"
+                  controls
+                  playsinline
+                  preload="metadata"
+                ></video>
+                <span class="media-type-pill">&#9654; ACADEMY REEL</span>
+              </div>
+              <div class="product-body">
+                <h3 class="heading-md">Live Studio Practical Session</h3>
+                <p class="body-sm">Hands-on pattern cutting, sewing machine mastery, and live instructor demonstrations.</p>
+              </div>
+            </div>
+
+            <!-- Card 2: Bodice, Sleeve & Pant Blocks -->
             <div class="product-card">
               <div class="product-media" style="aspect-ratio:4/3;">
-                <img src="Media/sleeve.jpg" alt="Pattern Drafting Lab" />
-                <!-- <span class="slot-tag">[ACADEMY PHOTO SLOT 01]</span> -->
+                <img src="Media/sleeve.jpg" alt="Pattern Drafting Lab at Triumphant Umoren Academy" />
               </div>
               <div class="product-body">
                 <h3 class="heading-md">Bodice, Sleeve &amp; Pant Blocks</h3>
                 <p class="body-sm">Full-scale pattern drafting and style interpretation practicals.</p>
               </div>
             </div>
+
+            <!-- Card 3: Blazer & Contour Engineering -->
             <div class="product-card">
-              <div class="product-media" style="aspect-ratio:4/3;">
-                <img src="Media/Blazzer.jpg" alt="Cutting Table" />
-                <!-- <span class="slot-tag">[ACADEMY PHOTO SLOT 02]</span> -->
+              <div class="product-media academy-video-media" style="aspect-ratio:4/3;">
+                <video
+                  src="Media/VID-20261130-WA0009.mp4"
+                  poster="Media/Blazzer.jpg"
+                  controls
+                  playsinline
+                  preload="metadata"
+                ></video>
+                <span class="media-type-pill">&#9654; TAILORING LAB</span>
               </div>
               <div class="product-body">
                 <h3 class="heading-md">Blazer &amp; Contour Engineering</h3>
-                <p class="body-sm">Dart manipulation, wraps, flares, contours, and tailored blazers.</p>
+                <p class="body-sm">Dart manipulation, wraps, flares, contours, and tailored blazers in motion.</p>
               </div>
             </div>
+
+            <!-- Card 4: Apprentice & Partner Cohorts -->
             <div class="product-card">
               <div class="product-media" style="aspect-ratio:4/3;">
-                <img src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=700&q=80" alt="Finishing Critique" />
-                <!-- <span class="slot-tag">[ACADEMY PHOTO SLOT 03]</span> -->
-              </div>
-              <div class="product-body">
-                <h3 class="heading-md">Machine Setup &amp; Dressmaking</h3>
-                <p class="body-sm">Compulsory hands-on practicals from stitches to garment packaging.</p>
-              </div>
-            </div>
-            <div class="product-card">
-              <div class="product-media" style="aspect-ratio:4/3;">
-                <img src="Media/house.jpg" alt="Student Showcase" />
-                <!-- <span class="slot-tag">[ACADEMY PHOTO SLOT 04]</span> -->
+                <img src="Media/house.jpg" alt="Triumphant Umoren Academy Studio & Cohorts" />
               </div>
               <div class="product-body">
                 <h3 class="heading-md">Apprentice &amp; Partner Cohorts</h3>
@@ -1207,16 +1259,14 @@
       <div class="section-pad border-bottom" style="background-color: var(--bg-paper);">
         <div class="container">
           <span class="eyebrow">07 &mdash; VISUAL ARCHIVE</span>
-          <h1 class="heading-xl" style="margin-top:0.5rem;">House Lookbook &amp; Atelier Gallery</h1>
+          <h1 class="heading-xl" style="margin-top:0.5rem;">House Lookbook, Atelier &amp; Academy Gallery</h1>
           <div class="filter-bar" style="margin-top:1.75rem;">
             <button class="filter-pill active" data-gal-btn="All" onclick="filterGallery('All')">All</button>
             <button class="filter-pill" data-gal-btn="Bespoke" onclick="filterGallery('Bespoke')">Bespoke</button>
-            <button class="filter-pill" data-gal-btn="Corporate Wear" onclick="filterGallery('Corporate Wear')">Corporate Wear</button>
+            <!-- <button class="filter-pill" data-gal-btn="Corporate Wear" onclick="filterGallery('Corporate Wear')">Corporate Wear</button> -->
             <button class="filter-pill" data-gal-btn="Pants Sets" onclick="filterGallery('Pants Sets')">Pants Sets</button>
-            <!-- <button class="filter-pill" data-gal-btn="Events" onclick="filterGallery('Events')">Events</button> -->
+            <button class="filter-pill" data-gal-btn="Fashion Academy/Training" onclick="filterGallery('Fashion Academy/Training')">Fashion Academy/Training</button>
             <!-- <button class="filter-pill" data-gal-btn="Behind the Scenes" onclick="filterGallery('Behind the Scenes')">Behind the Scenes</button> -->
-            <!-- <button class="filter-pill" data-gal-btn="Fashion Academy/Training" onclick="filterGallery('Fashion Academy/Training')">Fashion Academy/Training</button> -->
-            <!-- <button class="filter-pill" data-gal-btn="Brand/Team" onclick="filterGallery('Brand/Team')">Brand/Team</button> -->
           </div>
         </div>
       </div>
@@ -1245,7 +1295,7 @@
                 <span class="eyebrow" style="color:var(--emerald);">DIRECT WHATSAPP CONCIERGE</span>
                 <h3 class="heading-md" style="margin-top:0.5rem;">Instant Atelier Desk</h3>
                 <p class="body-sm" style="margin-top:0.65rem;">
-                  Connect directly with our client team on WhatsApp for measurement assistance, fabric swatches, bespoke onboarding, or bank-transfer verification.
+                  Complete the structured Bespoke Order Onboarding form on the right so our team has your full style brief, budget, occasion, and inspiration images upfront without repetitive WhatsApp back-and-forth.
                 </p>
               </div>
               <button class="btn" style="background-color:var(--emerald); color:#fff;" onclick="triggerWhatsApp('Hello Triumphant Umoren Ltd, I would like to make an enquiry.')">
@@ -1262,9 +1312,8 @@
                 </p>
               </div>
               <div style="display:flex; gap:1rem; font-family:var(--font-mono); font-size:0.72rem; text-transform:uppercase;">
-                <a href="https://www.instagram.com/triumphantumorenofficial" target="_blank" onclick="showToast('Instagram', '@triumphantumorenofficial')">Instagram &nearr;</a>
-                <a href="https://www.facebook.com/share/1LhhwUW2CA/" target="_blank" onclick="showToast('Facebook', 'Triumphant Umoren Ltd')">Facebook &nearr;</a>
-                <!-- <a href="#" target="_blank" onclick="showToast('YouTube', 'Fashion Academy channel')">YouTube &nearr;</a> -->
+                <a href="https://www.instagram.com/triumphantumorenofficial" target="_blank" rel="noopener">Instagram &nearr;</a>
+                <a href="https://www.facebook.com/share/1LhhwUW2CA/" target="_blank" rel="noopener">Facebook &nearr;</a>
               </div>
             </div>
           </div>
@@ -1272,40 +1321,194 @@
           <div class="arch-card">
             <div class="filter-bar" style="padding-bottom:1.5rem; border-bottom:1px solid var(--hairline);">
               <button class="filter-pill active" id="tabBtn-bespoke" onclick="switchContactForm('bespoke')">
-                1. Bespoke Order Onboarding
+1. Bespoke Order Onboarding
               </button>
               <button class="filter-pill" id="tabBtn-consultation" onclick="switchContactForm('consultation')">
-                2. Book Consultation
+2. Book Consultation
               </button>
               <button class="filter-pill" id="tabBtn-general" onclick="switchContactForm('general')">
-                3. General Enquiry
+3. General Enquiry
               </button>
             </div>
 
-            <form id="form-bespoke" onsubmit="submitContactForm(event, 'Bespoke Order Onboarding')" style="display:flex; flex-direction:column; gap:1rem;">
-              <div class="form-grid-2">
-                <input type="text" required class="input-field" placeholder="Full Name *" />
-                <input type="tel" required class="input-field" placeholder="WhatsApp Phone Number *" />
-                <input type="email" required class="input-field" placeholder="Email Address *" />
-                <select id="bespokeServiceSelect" class="input-field">
-                  <option value="Bespoke Corporate Wear (Suit / Pants Suit)">Corporate Wear — Pants Suit / Complete Suit</option>
-                  <option value="Bespoke Corporate Skirt Suit / Gown / Blazer">Corporate Wear — Skirt Suit / Gown / Blazer</option>
-                  <option value="Bespoke Occasion / Wedding / Dinner Wear">Occasion Wear — Wedding / Dinner / Party</option>
-                  <option value="Custom-Measured Signature Pants Set">Custom-Measured Signature Pants Set</option>
-                </select>
-                <input type="date" required class="input-field" />
-                <select class="input-field">
-                  <option value="In-Studio Physical Fitting">In-Studio Physical Measurement</option>
-                  <option value="Guided Virtual Video Fitting">Guided Virtual Video Measurement</option>
-                  <option value="Supplying Existing Measurements">Supplying My Existing Measurements</option>
-                </select>
+            <!-- ================================================================
+                 STRUCTURED 5-SECTION BESPOKE ORDER ONBOARDING FORM
+                 Matches Client Consultation Form (forms.gle/DX5vF6LcC49ahE2s6)
+                 ================================================================ -->
+            <form id="form-bespoke" onsubmit="submitBespokeOnboarding(event)" style="display:flex; flex-direction:column; gap:1.5rem;">
+              
+              <!-- SECTION 1: Personal Information -->
+              <div class="form-section-block">
+                <div class="form-section-banner">SECTION 1: Personal Information</div>
+                <div class="form-grid-2">
+                  <div>
+                    <label class="form-field-label" for="bspFullName">Full name <span class="req-star">*</span></label>
+                    <input type="text" id="bspFullName" required class="input-field" placeholder="Your full name" />
+                  </div>
+                  <div>
+                    <label class="form-field-label" for="bspPhone">Phone number <span class="req-star">*</span></label>
+                    <input type="tel" id="bspPhone" required class="input-field" placeholder="e.g. +234 801 234 5678" />
+                  </div>
+                  <div>
+                    <label class="form-field-label" for="bspEmail">Email address <span class="req-star">*</span></label>
+                    <input type="email" id="bspEmail" required class="input-field" placeholder="you@example.com" />
+                  </div>
+                  <div>
+                    <label class="form-field-label" for="bspLocation">Location / State <span class="req-star">*</span></label>
+                    <input type="text" id="bspLocation" required class="input-field" placeholder="e.g. Calabar, Cross River / Lagos" />
+                  </div>
+                </div>
               </div>
-              <textarea rows="4" class="input-field" placeholder="Tell us about your event or corporate wardrobe needs, colour preferences, and any Bust / Waist / Hip / Height measurements..."></textarea>
+
+              <!-- SECTION 2: Order Details -->
+              <div class="form-section-block">
+                <div class="form-section-banner">SECTION 2: Order Details</div>
+                <div class="form-grid-2">
+                  <div>
+                    <label class="form-field-label" for="bspOccasion">What is the occasion for this outfit? <span class="req-star">*</span></label>
+                    <input type="text" id="bspOccasion" required class="input-field" placeholder="e.g. Wedding, Corporate, Dinner, Birthday" />
+                  </div>
+                  <div>
+                    <label class="form-field-label" for="bspDeliveryDate">What is your preferred delivery? <span class="req-star">*</span></label>
+                    <input type="date" id="bspDeliveryDate" required class="input-field" />
+                  </div>
+                </div>
+
+                <div style="margin-top:0.35rem;">
+                  <span class="form-field-label">What is your budget range for this order? <span class="req-star">*</span></span>
+                  <div class="radio-option-stack">
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspBudget" value="15,000 - 25,000" required />
+                      <span>&#8358;15,000 - &#8358;25,000</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspBudget" value="25,000 - 50,000" />
+                      <span>&#8358;25,000 - &#8358;50,000</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspBudget" value="50,000 - 100,000" />
+                      <span>&#8358;50,000 - &#8358;100,000</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspBudget" value="100,000 and above" />
+                      <span>&#8358;100,000 and above</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspBudget" value="I am open to a quote" />
+                      <span>I am open to a quote</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION 3: Measurement Status -->
+              <div class="form-section-block">
+                <div class="form-section-banner">SECTION 3: Measurement Status</div>
+                <div>
+                  <span class="form-field-label">Have you ordered from us before? <span class="req-star">*</span></span>
+                  <div class="radio-option-row">
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspOrderedBefore" value="Yes" required onchange="toggleLastOrderField(true)" />
+                      <span>Yes</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspOrderedBefore" value="No" onchange="toggleLastOrderField(false)" />
+                      <span>No</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div id="bspLastOrderWrap">
+                  <label class="form-field-label" for="bspLastOrderDate">If yes, when was your last order with us? (Skip if new client)</label>
+                  <input type="text" id="bspLastOrderDate" class="input-field" placeholder="e.g. October 2025 (or leave blank if new client)" />
+                </div>
+              </div>
+
+              <!-- SECTION 4: Style Preferences -->
+              <div class="form-section-block">
+                <div class="form-section-banner">SECTION 4: Style Preferences</div>
+                <div>
+                  <label class="form-field-label" for="bspStyleFiles">Please attach your style reference or inspiration image here.</label>
+                  <p class="body-sm" style="font-size:0.76rem; margin-bottom:0.45rem;">Upload up to 5 supported image files (Max 10 MB per file).</p>
+                  <input
+                    type="file"
+                    id="bspStyleFiles"
+                    accept="image/*"
+                    multiple
+                    class="input-field"
+                    style="padding:0.55rem;"
+                    onchange="handleBespokeStyleFiles(this)"
+                  />
+                  <div id="bspStylePreviewGrid" class="style-preview-grid" style="display:none;"></div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div>
+                    <label class="form-field-label" for="bspFabricType">What fabric type do you prefer?</label>
+                    <input type="text" id="bspFabricType" class="input-field" placeholder="e.g. Heavy Crepe, Silk, Linen, Lace, Damask" />
+                  </div>
+                  <div>
+                    <label class="form-field-label" for="bspColorPref">What is your preferred colour or colour combination?</label>
+                    <input type="text" id="bspColorPref" class="input-field" placeholder="e.g. Ivory Bone & Gold, Emerald Green" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION 5: Additional Information -->
+              <div class="form-section-block">
+                <div class="form-section-banner">SECTION 5: Additional Information</div>
+                <div>
+                  <span class="form-field-label">How did you hear about us? <span class="req-star">*</span></span>
+                  <div class="radio-option-stack">
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspReferralSource" value="Instagram" required onchange="toggleOtherSourceInput(false)" />
+                      <span>Instagram</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspReferralSource" value="Facebook" onchange="toggleOtherSourceInput(false)" />
+                      <span>Facebook</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspReferralSource" value="Tiktok" onchange="toggleOtherSourceInput(false)" />
+                      <span>Tiktok</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspReferralSource" value="WhatsApp" onchange="toggleOtherSourceInput(false)" />
+                      <span>WhatsApp</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspReferralSource" value="Referral from a friend" onchange="toggleOtherSourceInput(false)" />
+                      <span>Referral from a friend</span>
+                    </label>
+                    <label class="radio-option-item">
+                      <input type="radio" name="bspReferralSource" value="Other" onchange="toggleOtherSourceInput(true)" />
+                      <span>Other</span>
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    id="bspReferralOther"
+                    class="input-field"
+                    placeholder="Please specify how you heard about us..."
+                    style="display:none; margin-top:0.5rem;"
+                  />
+                </div>
+
+                <div>
+                  <label class="form-field-label" for="bspAdditionalNotes">Is there anything else you would like us to know about your order?</label>
+                  <textarea id="bspAdditionalNotes" rows="3" class="input-field" placeholder="Share fit preferences, measurements (Bust / Waist / Hip / Height), or styling notes..."></textarea>
+                </div>
+              </div>
+
               <button type="submit" class="btn btn-terracotta">
-                Submit Bespoke Onboarding Request &rarr;
+                Submit Bespoke Order Onboarding &rarr;
               </button>
             </form>
 
+            <!-- On-Site Bespoke Onboarding Confirmation Card -->
+            <div id="bespokeConfirmationCard" class="confirmation-summary-box" style="display:none;"></div>
+
+            <!-- 2. Consultation Booking Form -->
             <form id="form-consultation" onsubmit="submitContactForm(event, 'Consultation Booking')" style="display:none; flex-direction:column; gap:1rem;">
               <div class="form-grid-2">
                 <input type="text" required class="input-field" placeholder="Full Name or Institution *" />
@@ -1324,6 +1527,7 @@
               </button>
             </form>
 
+            <!-- 3. General Enquiry Form -->
             <form id="form-general" onsubmit="submitContactForm(event, 'General Enquiry')" style="display:none; flex-direction:column; gap:1rem;">
               <div class="form-grid-2">
                 <input type="text" required class="input-field" placeholder="Full Name *" />
@@ -1344,15 +1548,22 @@
          GLOBAL EDITORIAL NEWSLETTER SIGNUP SECTION
          ====================================================================== -->
     <section class="section-pad border-top" style="background-color: var(--bg-surface);">
-      <div class="container" style="max-width: 680px; text-align: center;">
+      <div class="container" style="max-width: 720px; text-align: center;">
         <span class="eyebrow">/PRIVÉ DISPATCH</span>
         <h2 class="heading-lg" style="margin-top:0.65rem;">Join the Triumphant Umoren List</h2>
         <p class="body-sm" style="margin-top:0.85rem;">
-          Receive early access to new Signature Pants-Set releases, upcoming Ready-to-Wear launches, and Virtual Fashion Academy enrollment alerts.
+          Receive early access to new Signature Pants-Set releases, Ready-to-Wear launches, Bezaleel creative gatherings, and 2027 Virtual Fashion Academy enrolment alerts.
         </p>
-        <form onsubmit="handleNewsletter(event)" style="margin-top:2rem; display:flex; flex-wrap:wrap; gap:0.75rem; justify-content:center;">
-          <input type="email" required class="input-field" placeholder="Enter your email address" style="flex:1; min-width:240px; border-radius:var(--radius-pill); padding-left:1.5rem;" />
-          <button type="submit" class="btn btn-primary">Subscribe</button>
+        <form onsubmit="handleNewsletter(event)" style="margin-top:2rem; display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.75rem; text-align:left;">
+          <input type="text" id="nlName" required class="input-field" placeholder="Your Full Name *" style="border-radius:var(--radius-pill); padding-left:1.35rem;" />
+          <input type="email" id="nlEmail" required class="input-field" placeholder="Email Address *" style="border-radius:var(--radius-pill); padding-left:1.35rem;" />
+          <select id="nlInterest" class="input-field" style="border-radius:var(--radius-pill); padding-left:1.25rem;">
+            <option value="Ready-to-Wear & Pants-Set Drops">Interest: Ready-to-Wear &amp; Pants-Set Drops</option>
+            <option value="Bespoke & Bridal Commissions">Interest: Bespoke &amp; Bridal Commissions</option>
+            <option value="Fashion Academy & 2027 Virtual Training">Interest: Fashion Academy &amp; Virtual Training</option>
+            <option value="Bezaleel Creative Community">Interest: Bezaleel Creative Community</option>
+          </select>
+          <button type="submit" class="btn btn-primary" style="grid-column: 1 / -1;">Subscribe to Privé Dispatch &rarr;</button>
         </form>
       </div>
     </section>
@@ -1365,9 +1576,17 @@
     <div class="container">
       <div class="footer-grid">
         <div>
-          <p class="brand-logo">TRIUMPHANT UMOREN</p>
+          <div style="display:flex; align-items:center; gap:0.7rem;">
+            <img
+              src="Media/Logo.jpg"
+              alt="Triumphant Umoren Ltd Logo"
+              class="brand-logo-img"
+              onerror="handleBrandLogoFallback(this)"
+            />
+            <p class="brand-logo">TRIUMPHANT UMOREN</p>
+          </div>
           <p class="body-sm" style="margin-top:1rem; max-width:340px;">
-            Fashion and creative education brand based at 8 Miles, Calabar, Cross River State, Nigeria &mdash; creating healing garments, training fashion creatives, and building a global legacy through fashion and faith.
+            Fashion house and creative education brand based at 8 Miles, Calabar, Cross River State, Nigeria &mdash; creating healing garments, training fashion creatives, and building a global legacy through fashion and faith.
           </p>
         </div>
         <div>
@@ -1388,12 +1607,12 @@
             <button onclick="navigateTo('contact')">Contact &amp; Onboarding</button>
           </div>
         </div>
-        <div>
+        <!-- <div>
           <span class="eyebrow-muted">VERIFIED COMMERCE</span>
           <p class="body-sm" style="margin-top:1rem;">
-            All collection orders are processed via our verified corporate <strong>Bank-Transfer &amp; Receipt Upload Workflow</strong>.
+            All Ready-to-Wear collection orders are completed and confirmed directly on the website via our verified <strong>Bank-Transfer &amp; Instant Receipt Portal</strong>.
           </p>
-        </div>
+        </div> -->
       </div>
       <div style="padding-top:2rem; display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem; font-size:0.78rem; color:var(--ink-muted);">
         <span>&copy; 2026 Triumphant Umoren Ltd. All rights reserved.</span>
@@ -1402,20 +1621,22 @@
   </footer>
 
   <!-- ========================================================================
-       BANK-TRANSFER SHOPPING BAG DRAWER (WITH RECEIPT UPLOAD)
+       BANK-TRANSFER SHOPPING BAG DRAWER (ON-SITE CONFIRMATION & RECEIPT UPLOAD)
        ======================================================================== -->
   <div id="bagDrawerBackdrop" class="bag-drawer-backdrop" onclick="if(event.target === this) toggleBagDrawer(false)">
     <div class="bag-drawer">
       <div style="padding:1.5rem 1.75rem; border-bottom:1px solid var(--hairline); background-color:var(--bg-surface); display:flex; align-items:center; justify-content:space-between;">
         <div>
-          <span class="eyebrow">DIRECT BANK-TRANSFER COMMERCE</span>
+          <span class="eyebrow">DIRECT ON-SITE CHECKOUT</span>
           <h3 class="heading-md">Your Atelier Bag</h3>
         </div>
         <button class="filter-pill" onclick="toggleBagDrawer(false)">Close &times;</button>
       </div>
-
       <div style="padding:1.5rem 1.75rem; overflow-y:auto; flex:1;">
         <div id="bagItemsList" style="display:flex; flex-direction:column; gap:0.85rem;"></div>
+
+        <!-- On-Site Ready-to-Wear Order Confirmation Card -->
+        <div id="rtwOrderConfirmedBox" class="confirmation-summary-box" style="display:none; margin-top:1rem;"></div>
 
         <!-- Bank Transfer Checkout Steps -->
         <div id="bankWorkflowSection" style="display:none; margin-top:1.75rem; padding-top:1.5rem; border-top:1px solid var(--hairline);">
@@ -1444,9 +1665,10 @@
           <form onsubmit="confirmBankTransferOrder(event)" style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1.25rem;">
             <span class="eyebrow">STEP 2 &mdash; CONFIRM DELIVERY &amp; UPLOAD RECEIPT</span>
             <input type="text" id="chkName" required class="input-field" placeholder="Your Full Name *" />
-            <input type="tel" id="chkPhone" required class="input-field" placeholder="WhatsApp Number (e.g. 08012345678) *" />
+            <input type="email" id="chkEmail" required class="input-field" placeholder="Email Address (for Instant Order Receipt) *" />
+            <input type="tel" id="chkPhone" required class="input-field" placeholder="Phone / WhatsApp Number (e.g. 08012345678) *" />
             <input type="text" id="chkSender" required class="input-field" placeholder="Transfer Sender Name / Bank *" />
-            <input type="text" id="chkAddress" required class="input-field" placeholder="Delivery Address &amp; City *" />
+            <input type="text" id="chkAddress" required class="input-field" placeholder="Delivery Address, City &amp; State *" />
 
             <!-- Bank Transfer Receipt Screenshot Upload -->
             <div style="padding:0.75rem; background-color:var(--bg-paper); border:1px dashed var(--hairline-strong); border-radius:var(--radius-sm);">
@@ -1466,18 +1688,17 @@
                 <img id="chkReceiptPreviewImg" src="" alt="Receipt Preview" style="width:48px; height:64px; object-fit:cover; border-radius:6px; border:1px solid var(--hairline-strong);" />
                 <div>
                   <span class="eyebrow" style="color:var(--emerald); font-size:0.6rem;">&#10003; RECEIPT ATTACHED</span>
-                  <p class="body-sm" style="font-size:0.74rem;">Ready to send to Atelier Admin.</p>
+                  <p class="body-sm" style="font-size:0.74rem;">Ready for instant on-site confirmation.</p>
                 </div>
               </div>
             </div>
 
-            <button type="submit" class="btn btn-terracotta" style="width:100%;">
-              Submit Receipt &amp; Confirm on WhatsApp &rarr;
+            <button type="submit" id="chkSubmitBtn" class="btn btn-terracotta" style="width:100%;">
+              Complete &amp; Confirm Order &rarr;
             </button>
           </form>
         </div>
       </div>
-
       <div style="padding:1.25rem 1.75rem; border-top:1px solid var(--hairline); background-color:var(--bg-surface); display:flex; align-items:center; justify-content:space-between;">
         <div>
           <span class="eyebrow-muted" style="display:block;">TOTAL TO TRANSFER</span>
