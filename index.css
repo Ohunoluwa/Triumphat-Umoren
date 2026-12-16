@@ -2101,3 +2101,97 @@ video:-moz-full-screen {
     height: 16px !important;
   }
 }
+
+/* ==========================================================================
+   KEEP SEARCH, THEME, BAG & MENU AT 280px–340px (COMPACT BRAND MARK)
+   ========================================================================== */
+@media (max-width: 360px) {
+  .site-header {
+    padding: 0.4rem 0.4rem !important;
+    gap: 0.3rem !important;
+  }
+
+  /* Compact top currency pill */
+  .site-header > div:first-child,
+  .announcement-pill,
+  .top-promo-pill {
+    padding: 0.22rem 0.6rem !important;
+    font-size: 0.56rem !important;
+    gap: 0.3rem !important;
+  }
+
+  .currency-switch-btn {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    font-size: 0.56rem !important;
+  }
+
+  /* Main floating pill */
+  .site-header nav,
+  .header-nav-pill,
+  .floating-nav-pill {
+    padding: 0.38rem 0.55rem !important;
+    gap: 0.25rem !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+  }
+
+  /* Hide multi-word brand text below 360px so icons have room; keep logo mark */
+  .site-header a[onclick*="navigateTo('home')"] > span:not(.brand-logo-wrap),
+  .brand-wordmark,
+  .brand-title {
+    display: none !important;
+  }
+
+  .brand-logo-img,
+  .brand-logo-fallback {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+  }
+
+  /* Show Search, Theme, Bag & Menu cleanly in a tight single row */
+  .header-actions,
+  .nav-utility-icons,
+  .site-header nav > div:last-child {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.16rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  .site-header button[onclick*="toggleSearchOverlay"],
+  .site-header button[onclick*="toggleSiteTheme"],
+  .site-header button[onclick*="toggleBagDrawer"],
+  .site-header button[onclick*="toggleMobileMenu"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    padding: 0 !important;
+    font-size: 0.72rem !important;
+  }
+
+  .site-header button[onclick*="toggleSearchOverlay"] svg,
+  .site-header button[onclick*="toggleSiteTheme"] svg,
+  .site-header button[onclick*="toggleBagDrawer"] svg,
+  .site-header button[onclick*="toggleMobileMenu"] svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+
+  #bagCountBadge,
+  #wishlistBadge {
+    width: 13px !important;
+    height: 13px !important;
+    min-width: 13px !important;
+    font-size: 0.48rem !important;
+    top: -3px !important;
+    right: -3px !important;
+  }
+}
