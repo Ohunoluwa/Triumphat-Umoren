@@ -1,33 +1,367 @@
 /* ==========================================================================
    TRIUMPHANT UMOREN LTD — LIVE CLOUD ADMIN ENGINE (admin.js)
-   100% Synced with index.js (defaultCatalogProducts, defaultGalleryItems,
-   3-step Logo Fallback, Video Gallery Support & Supabase PostgreSQL)
+   Supabase Auth + Private tu_orders + Public tu_store_state + Cloudinary
    ========================================================================== */
 
 // 1. SUPABASE CLOUD CREDENTIALS (Matches index.js)
 const SUPABASE_URL = 'https://dvdjxyampgfkbbbryhdb.supabase.co';
+// Note: Legacy anon JWT keys deprecate in early 2027. Swap this for your
+// sb_publishable_... key from Supabase Settings -> API Keys when ready.
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2ZGp4eWFtcGdma2JiYnJ5aGRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDgwMjIsImV4cCI6MjExMDIyNDAyMn0.aXio7ZJRvkJqPX6Gm8iwxEY_-foiZG4EGU11RpuCgu0';
 const DB_STORAGE_KEY = 'TU_SHARED_DB_V1';
+const STOREFRONT_CACHE_KEY = 'TU_STOREFRONT_CACHE_V1';
 const THEME_STORAGE_KEY = 'TU_THEME_PREF';
+const AUTH_SESSION_STORAGE = 'TU_ADMIN_AUTH_SESSION'; // cleared when this tab closes
 const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('tu_atelier_sync') : null;
+
+// 1b. VIDEO UPLOAD & AUTOMATIC CONVERSION (Cloudinary)
+const CLOUDINARY_CLOUD_NAME = 'nxhivx7u';
+const CLOUDINARY_UPLOAD_PRESET = 'Triumphant Umoren';
+const CLOUDINARY_VIDEO_TRANSFORM = 'c_limit,w_1280,h_1280,f_mp4,vc_h264,ac_aac,q_auto';
+const MAX_VIDEO_UPLOAD_MB = 100;
+const VIDEO_CONVERT_TIMEOUT_MS = 8 * 60 * 1000;
+
+const CLOUDINARY_DELETE_FUNCTION = 'delete-cloudinary-video';
+const ADMIN_DELETE_KEY_STORAGE = 'TU_ADMIN_DELETE_KEY';
 
 function isCloudConfigured() {
   return (
-    SUPABASE_URL &&
-    SUPABASE_ANON_KEY &&
+    Boolean(SUPABASE_URL) &&
+    Boolean(SUPABASE_ANON_KEY) &&
     SUPABASE_URL.startsWith('https://') &&
     !SUPABASE_ANON_KEY.includes('PASTE_YOUR')
   );
 }
 
-function getSupabaseHeaders(extra = {}) {
-  const headers = { apikey: SUPABASE_ANON_KEY, ...extra };
-  if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
-    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+// ==========================================================================
+// 1c. SUPABASE AUTH SESSION MANAGER (sessionStorage + auto-refresh)
+// ==========================================================================
+let currentSession = null;
+let isAdminUnlocked = false;
+let activeRefreshPromise = null;
+let adminPollTimer = null;
+
+function readStoredSession() {
+  try {
+    const raw = sessionStorage.getItem(AUTH_SESSION_STORAGE);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
   }
-  return headers;
 }
 
+function saveAdminSession(data) {
+  if (!data || !data.access_token) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expiresAt = typeof data.expires_at === 'number'
+    ? data.expires_at
+    : nowSec + Number(data.expires_in || 3600);
+  const session = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token || '',
+    expires_at: expiresAt,
+    user: {
+      id: data.user?.id || '',
+      email: data.user?.email || ''
+    }
+  };
+  currentSession = session;
+  try {
+    sessionStorage.setItem(AUTH_SESSION_STORAGE, JSON.stringify(session));
+  } catch (_) {}
+  return session;
+}
+
+function clearStoredSession() {
+  currentSession = null;
+  try {
+    sessionStorage.removeItem(AUTH_SESSION_STORAGE);
+  } catch (_) {}
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('adminLoginError');
+  if (!el) return;
+  if (!msg) {
+    el.textContent = '';
+    el.style.display = 'none';
+    return;
+  }
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function toggleLoginPasswordVisibility() {
+  const input = document.getElementById('adminLoginPassword');
+  const btn = document.getElementById('adminLoginPwdToggleBtn');
+  if (!input) return;
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  if (btn) btn.textContent = showing ? 'Show' : 'Hide';
+}
+
+async function refreshAdminSession() {
+  if (activeRefreshPromise) return activeRefreshPromise;
+  if (!currentSession || !currentSession.refresh_token) return null;
+
+  activeRefreshPromise = (async () => {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ refresh_token: currentSession.refresh_token })
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return saveAdminSession(data);
+    } catch (_) {
+      return null;
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+
+  return activeRefreshPromise;
+}
+
+async function getValidAccessToken() {
+  if (!currentSession || !currentSession.access_token) return '';
+  const nowSec = Math.floor(Date.now() / 1000);
+  if ((currentSession.expires_at || 0) - 60 <= nowSec) {
+    const refreshed = await refreshAdminSession();
+    return refreshed ? refreshed.access_token : '';
+  }
+  return currentSession.access_token;
+}
+
+async function authedFetch(url, options = {}, retried = false) {
+  const token = await getValidAccessToken();
+  if (!token) {
+    lockAdminPortal('Your session expired. Please sign in again.');
+    throw new Error('Authentication required');
+  }
+
+  const headers = {
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${token}`,
+    ...(options.headers || {})
+  };
+
+  const res = await fetch(url, { ...options, headers });
+
+  if (res.status === 401 && !retried) {
+    const refreshed = await refreshAdminSession();
+    if (refreshed) {
+      return authedFetch(url, options, true);
+    }
+    lockAdminPortal('Your session expired. Please sign in again.');
+    throw new Error('Session expired');
+  }
+
+  return res;
+}
+
+async function verifyAdminRole() {
+  try {
+    const res = await authedFetch(`${SUPABASE_URL}/rest/v1/rpc/is_tu_admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
+    const result = await res.json();
+    return { ok: result === true, reason: result === true ? '' : 'not-admin' };
+  } catch (err) {
+    return { ok: false, reason: err.message };
+  }
+}
+
+function lockAdminPortal(errorMsg = '') {
+  isAdminUnlocked = false;
+  if (adminPollTimer) {
+    clearInterval(adminPollTimer);
+    adminPollTimer = null;
+  }
+
+  clearStoredSession();
+  clearAdminDeleteKey(false);
+
+  // Wipe private orders and rendered admin markup from memory and DOM
+  liveDB = JSON.parse(JSON.stringify(DEFAULT_SEED_DB));
+  lastAdminGalleryHTML = '';
+  lastAdminCatalogHTML = '';
+  lastAdminOrdersHTML = '';
+  ['adminOrdersList', 'adminCatalogGrid', 'adminGalleryGrid'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+  document.getElementById('adminReceiptLightbox')?.classList.remove('open');
+  closeAdminMobileMenu();
+
+  const userBadge = document.getElementById('adminUserBadge');
+  if (userBadge) userBadge.textContent = '';
+
+  const statusEl = document.getElementById('dbSyncIndicator');
+  if (statusEl) {
+    statusEl.style.color = 'var(--ink-muted)';
+    statusEl.innerHTML = '&#9679; SIGN IN REQUIRED';
+  }
+
+  document.body.classList.add('admin-locked');
+  showAuthError(errorMsg);
+}
+
+function unlockAdminPortal() {
+  isAdminUnlocked = true;
+  document.body.classList.remove('admin-locked');
+  showAuthError('');
+
+  const userBadge = document.getElementById('adminUserBadge');
+  if (userBadge) userBadge.textContent = currentSession?.user?.email || '';
+
+  syncAdminKeyUI();
+  loadFromCloudDB(false);
+  if (adminPollTimer) clearInterval(adminPollTimer);
+  adminPollTimer = setInterval(() => {
+    if (isAdminUnlocked) loadFromCloudDB(false);
+  }, 10000);
+}
+
+async function handleAdminLogin(e) {
+  e.preventDefault();
+  if (!isCloudConfigured()) {
+    showAuthError('Supabase URL or API key is missing in admin.js.');
+    return;
+  }
+
+  const emailEl = document.getElementById('adminLoginEmail');
+  const passEl = document.getElementById('adminLoginPassword');
+  const btnEl = document.getElementById('adminLoginSubmitBtn');
+  const email = (emailEl?.value || '').trim();
+  const password = passEl?.value || '';
+
+  if (!email || !password) {
+    showAuthError('Enter both your admin email and password.');
+    return;
+  }
+
+  showAuthError('');
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = 'Signing In...';
+  }
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, password })
+    });
+
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+
+    if (!res.ok || !data.access_token) {
+      const msg = data.error_description || data.msg || 'Invalid email or password.';
+      showAuthError(msg);
+      return;
+    }
+
+    saveAdminSession(data);
+    const roleCheck = await verifyAdminRole();
+    if (!roleCheck.ok) {
+      await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${data.access_token}`
+        }
+      }).catch(() => {});
+      const message = roleCheck.reason === 'not-admin'
+        ? 'This account is not listed in public.tu_admins and cannot access the admin portal.'
+        : `Could not verify admin access (${roleCheck.reason}). Make sure SQL Step A has been run.`;
+      lockAdminPortal(message);
+      return;
+    }
+
+    if (passEl) {
+      passEl.value = '';
+      passEl.type = 'password';
+    }
+    const toggleBtn = document.getElementById('adminLoginPwdToggleBtn');
+    if (toggleBtn) toggleBtn.textContent = 'Show';
+
+    unlockAdminPortal();
+    showToast('Signed In', `Welcome back, ${currentSession?.user?.email || 'Admin'}.`);
+  } catch (err) {
+    showAuthError(`Could not reach Supabase Auth (${err.message}).`);
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = 'Sign In to Admin Portal &rarr;';
+    }
+  }
+}
+
+async function handleAdminSignOut(showFeedback = false) {
+  const token = currentSession?.access_token;
+  if (token && isCloudConfigured()) {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`
+      }
+    }).catch(() => {});
+  }
+  try { localStorage.removeItem(DB_STORAGE_KEY); } catch (_) {}
+  lockAdminPortal('');
+  if (showFeedback) {
+    showToast('Signed Out', 'Your admin session and delete key have been cleared from this tab.');
+  }
+}
+
+async function initAdminAuth() {
+  if (!isCloudConfigured()) {
+    lockAdminPortal('Supabase credentials are not configured in admin.js.');
+    return;
+  }
+
+  const stored = readStoredSession();
+  if (!stored || !stored.access_token) {
+    lockAdminPortal('');
+    return;
+  }
+
+  currentSession = stored;
+  const token = await getValidAccessToken();
+  if (!token) {
+    lockAdminPortal('Your previous session expired. Please sign in again.');
+    return;
+  }
+
+  const roleCheck = await verifyAdminRole();
+  if (!roleCheck.ok) {
+    lockAdminPortal(
+      roleCheck.reason === 'not-admin'
+        ? 'This account is not authorized for admin access.'
+        : ''
+    );
+    return;
+  }
+
+  unlockAdminPortal();
+}
+
+// ==========================================================================
+// 1d. UTILITIES & SANITIZERS
+// ==========================================================================
 function escapeHTML(str) {
   if (str === null || str === undefined) return '';
   return String(str)
@@ -38,21 +372,83 @@ function escapeHTML(str) {
     .replace(/'/g, '&#39;');
 }
 
-// UNIFIED 3-STEP BRAND LOGO FALLBACK HANDLER (Matches index.html & index.js)
+function escapeAttrArg(str) {
+  const jsEscaped = String(str ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n');
+  return escapeHTML(jsEscaped);
+}
+
+function sanitizeUrl(url) {
+  const s = String(url ?? '').trim();
+  if (!s) return '';
+  if (/^\s*(javascript|vbscript|data:text\/html)/i.test(s)) return '';
+  return s;
+}
+
+function safeSetLocalStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (err) {
+    console.warn(`Skipped localStorage write for ${key}:`, err.message);
+    return false;
+  }
+}
+
+function saveSlimStorefrontCache(db) {
+  safeSetLocalStorage(STOREFRONT_CACHE_KEY, JSON.stringify({
+    bankDetails: db.bankDetails || null,
+    catalogProducts: db.catalogProducts,
+    galleryItems: db.galleryItems
+  }));
+}
+
+function buildVideoSourceTag(videoSrc) {
+  const safeSrc = sanitizeUrl(videoSrc);
+  if (!safeSrc) return '';
+  const typeAttr = /\.mp4(\?|$)/i.test(safeSrc) ? ' type="video/mp4"' : '';
+  return `<source src="${escapeHTML(safeSrc)}"${typeAttr}>`;
+}
+
+function galleryItemSignature(item) {
+  return `${item?.title || ''}|${item?.category || ''}|${item?.videoSrc || ''}|${item?.img || ''}`;
+}
+
 function handleBrandLogoFallback(imgEl) {
   if (!imgEl) return;
   const step = Number(imgEl.dataset.fallbackStep || 0);
   if (step === 0) {
     imgEl.dataset.fallbackStep = '1';
-    imgEl.src = 'Media/logo.png';
+    imgEl.src = 'Media/Logo.png';
   } else if (step === 1) {
     imgEl.dataset.fallbackStep = '2';
-    imgEl.src = 'Media/Logo.jpg';
+    imgEl.src = 'Media/logo.png';
   } else {
     imgEl.style.display = 'none';
     const siblingSvg = imgEl.parentElement ? imgEl.parentElement.querySelector('.brand-logo-fallback') : null;
     if (siblingSvg) siblingSvg.style.display = 'block';
   }
+}
+
+function mapOrderRowToUI(row) {
+  return {
+    id: row.id || '',
+    type: row.type || 'ORDER',
+    title: row.title || '',
+    summary: row.summary || '',
+    timestamp: row.timestamp_label || (row.created_at ? new Date(row.created_at).toLocaleString() : ''),
+    status: row.status || 'Pending Verification',
+    receiptImg: row.receipt_img || '',
+    styleRefs: Array.isArray(row.style_refs) ? row.style_refs : [],
+    customerName: row.customer_name || '',
+    customerEmail: row.customer_email || '',
+    customerPhone: row.customer_phone || '',
+    orderRef: row.order_ref || '',
+    totalAmount: row.total_amount || ''
+  };
 }
 
 // 2. EXACT DEFAULT CATALOG & GALLERY FROM index.js
@@ -186,11 +582,7 @@ const defaultGalleryItems = [
 ];
 
 const DEFAULT_SEED_DB = {
-  bankDetails: {
-    bankName: 'Zenith Bank PLC',
-    accountName: 'Triumphant Umoren Ltd',
-    accountNumber: '1029384756'
-  },
+  bankDetails: { bankName: '', accountName: '', accountNumber: '' },
   catalogProducts: JSON.parse(JSON.stringify(defaultCatalogProducts)),
   galleryItems: JSON.parse(JSON.stringify(defaultGalleryItems)),
   ordersAndLeads: []
@@ -202,11 +594,29 @@ let pendingGalleryDataUrl = '';
 let currentAdminFilter = 'all';
 let currentGalleryFilter = 'all';
 let currentOrderFilter = 'all';
+let isSavingDB = false;
 
-// Normalized state loader (matches index.js applyDatabasePayload so deletions persist)
-function normalizeStorefrontData(db) {
-  if (!Array.isArray(db.catalogProducts)) {
-    db.catalogProducts = JSON.parse(JSON.stringify(defaultCatalogProducts));
+let lastAdminGalleryHTML = '';
+let lastAdminCatalogHTML = '';
+let lastAdminOrdersHTML = '';
+
+function normalizePublicState(raw) {
+  const out = {
+    bankDetails: { bankName: '', accountName: '', accountNumber: '' },
+    catalogProducts: Array.isArray(raw?.catalogProducts)
+      ? raw.catalogProducts
+      : JSON.parse(JSON.stringify(defaultCatalogProducts)),
+    galleryItems: Array.isArray(raw?.galleryItems)
+      ? raw.galleryItems
+      : JSON.parse(JSON.stringify(defaultGalleryItems))
+  };
+
+  if (raw?.bankDetails && typeof raw.bankDetails === 'object') {
+    out.bankDetails = {
+      bankName: String(raw.bankDetails.bankName || '').trim(),
+      accountName: String(raw.bankDetails.accountName || '').trim(),
+      accountNumber: String(raw.bankDetails.accountNumber || '').trim()
+    };
   }
 
   const blockedCategories = ['behind the scenes', 'events', 'brand/team'];
@@ -217,139 +627,164 @@ function normalizeStorefrontData(db) {
     'triumphant umoren atelier leadership'
   ];
 
-  if (Array.isArray(db.galleryItems)) {
-    db.galleryItems = db.galleryItems.filter(item => {
-      const cat = (item.category || '').trim().toLowerCase();
-      const title = (item.title || '').trim().toLowerCase();
-      const imgUrl = (item.img || '').trim().toLowerCase();
-      return (
-        !blockedCategories.includes(cat) &&
-        !blockedTitles.includes(title) &&
-        !imgUrl.includes('images.unsplash.com')
-      );
-    });
-  } else {
-    db.galleryItems = JSON.parse(JSON.stringify(defaultGalleryItems));
-  }
+  out.galleryItems = out.galleryItems.filter(item => {
+    const cat = String(item?.category || '').trim().toLowerCase();
+    const title = String(item?.title || '').trim().toLowerCase();
+    const imgUrl = String(item?.img || '').trim().toLowerCase();
+    return (
+      !blockedCategories.includes(cat) &&
+      !blockedTitles.includes(title) &&
+      !imgUrl.includes('images.unsplash.com')
+    );
+  });
 
-  if (!db.bankDetails) {
-    db.bankDetails = JSON.parse(JSON.stringify(DEFAULT_SEED_DB.bankDetails));
-  }
-
-  if (!Array.isArray(db.ordersAndLeads)) {
-    db.ordersAndLeads = [];
-  }
-
-  return db;
+  return out;
 }
 
-function normalizeStorefrontMediaSafe(rawObj) {
-  return normalizeStorefrontData({ ...DEFAULT_SEED_DB, ...rawObj });
-}
-
-// 3. FETCH FROM LIVE CLOUD DATABASE (Mirrors index.js syncFromSharedDatabase)
+// 3. FETCH PUBLIC STORE STATE + PRIVATE ORDERS (authenticated only)
 async function loadFromCloudDB(manualTrigger = false) {
+  if (!isAdminUnlocked) return;
+  if (isSavingDB && !manualTrigger) return;
   const statusEl = document.getElementById('dbSyncIndicator');
-  const localRaw = localStorage.getItem(DB_STORAGE_KEY);
-  if (localRaw) {
-    try {
-      liveDB = normalizeStorefrontData({ ...DEFAULT_SEED_DB, ...JSON.parse(localRaw) });
-    } catch (_) {}
-  } else {
-    liveDB = normalizeStorefrontData(JSON.parse(JSON.stringify(DEFAULT_SEED_DB)));
-  }
-  localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(liveDB));
-  refreshAdminUI();
-
-  if (!isCloudConfigured()) {
-    if (statusEl) {
-      statusEl.style.color = 'var(--accent-terracotta)';
-      statusEl.innerHTML = '&#9679; LOCAL STORAGE MODE (PASTE SUPABASE KEY IN admin.js)';
-    }
-    return;
-  }
 
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/tu_store_state?id=eq.1&select=payload`, {
-      headers: getSupabaseHeaders()
-    });
-    if (!res.ok) {
-      const errLabel =
-        res.status === 404
-          ? 'SUPABASE TABLE "tu_store_state" NOT FOUND (404)'
-          : res.status === 401 || res.status === 403
-          ? 'SUPABASE RLS/AUTH DENIED (401)'
-          : `SUPABASE HTTP ${res.status}`;
-      throw new Error(errLabel);
+    const [stateRes, ordersRes] = await Promise.all([
+      authedFetch(`${SUPABASE_URL}/rest/v1/tu_store_state?id=eq.1&select=payload`, { cache: 'no-store' }),
+      authedFetch(`${SUPABASE_URL}/rest/v1/tu_orders?select=*&order=created_at.desc`, { cache: 'no-store' })
+    ]);
+
+    if (!stateRes.ok) {
+      throw new Error(
+        stateRes.status === 404
+          ? 'TABLE "tu_store_state" NOT FOUND (404)'
+          : `STORE STATE HTTP ${stateRes.status}`
+      );
     }
 
-    const rows = await res.json();
-    if (rows.length > 0 && rows[0].payload) {
-      const remote = rows[0].payload;
-      liveDB = normalizeStorefrontData({
-        ...remote,
-        bankDetails: remote.bankDetails || liveDB.bankDetails || DEFAULT_SEED_DB.bankDetails,
-        catalogProducts: Array.isArray(remote.catalogProducts) ? remote.catalogProducts : liveDB.catalogProducts,
-        galleryItems: Array.isArray(remote.galleryItems) ? remote.galleryItems : liveDB.galleryItems,
-        ordersAndLeads: Array.isArray(remote.ordersAndLeads) ? remote.ordersAndLeads : []
-      });
-      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(liveDB));
-      refreshAdminUI();
+    if (!ordersRes.ok) {
+      throw new Error(
+        ordersRes.status === 404
+          ? 'TABLE "tu_orders" MISSING — RUN SQL STEP A'
+          : ordersRes.status === 403
+          ? 'ACCESS DENIED ON tu_orders (CHECK tu_admins)'
+          : `ORDERS HTTP ${ordersRes.status}`
+      );
     }
+
+    const stateRows = await stateRes.json();
+    const orderRows = await ordersRes.json();
+    if (isSavingDB && !manualTrigger) return;
+
+    const publicState = stateRows.length > 0 && stateRows[0].payload
+      ? normalizePublicState(stateRows[0].payload)
+      : normalizePublicState(liveDB);
+
+    liveDB = {
+      ...publicState,
+      ordersAndLeads: Array.isArray(orderRows) ? orderRows.map(mapOrderRowToUI) : []
+    };
+
+    refreshAdminUI();
+    saveSlimStorefrontCache(publicState);
+    // Clean up any legacy localStorage copy that may have held customer orders
+    try { localStorage.removeItem(DB_STORAGE_KEY); } catch (_) {}
 
     if (statusEl) {
       statusEl.style.color = 'var(--emerald)';
-      statusEl.innerHTML = '&#9679; LIVE CLOUD DATABASE CONNECTED (SUPABASE POSTGRESQL)';
+      statusEl.innerHTML = '&#9679; LIVE CLOUD CONNECTED (AUTH PROTECTED)';
     }
     if (manualTrigger) {
-      showToast('Supabase Connected', 'Cloud database synced with storefront.');
+      showToast('Supabase Connected', 'Catalog, gallery, bank details, and private orders synced.');
     }
   } catch (err) {
+    if (!isAdminUnlocked) return;
     const isNetworkFail = String(err.message).includes('Failed to fetch');
     const detail = isNetworkFail
       ? 'SUPABASE PROJECT PAUSED OR NETWORK BLOCKED'
       : err.message;
     console.warn('Cloud DB sync status:', detail);
     if (statusEl) {
-      statusEl.style.color = 'var(--accent-terracotta)';
-      statusEl.innerHTML = `&#9679; ${escapeHTML(detail)} — USING LOCAL CACHE`;
+      statusEl.style.color = 'var(--accent-text)';
+      statusEl.innerHTML = `&#9679; ${escapeHTML(detail)}`;
     }
     if (manualTrigger) {
-      showToast('Cloud Sync Notice', `${detail}. Local storefront sync remains active.`);
+      showToast('Cloud Sync Notice', detail);
     }
   }
 }
 
-// 4. SAVE TO LIVE CLOUD DATABASE + LOCAL CACHE
-async function saveSharedDB(dbState, actionLabel = 'Database Updated') {
-  liveDB = dbState;
-  localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(liveDB));
-  if (syncChannel) {
-    syncChannel.postMessage({ type: 'DB_UPDATED', timestamp: Date.now(), action: actionLabel });
+// 4. ATOMIC FETCH -> MUTATE -> SAVE FOR PUBLIC tu_store_state (excludes ordersAndLeads)
+async function mutateAndSaveCloudDB(mutatorFn, actionLabel = 'Database Updated') {
+  if (!isAdminUnlocked) {
+    showToast('Sign In Required', 'Please sign in to save changes.');
+    return false;
+  }
+  if (isSavingDB) {
+    showToast('Please Wait', 'Another save is currently in progress.');
+    return false;
   }
 
-  if (isCloudConfigured()) {
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/tu_store_state`, {
-        method: 'POST',
-        headers: getSupabaseHeaders({
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates,return=minimal'
-        }),
-        body: JSON.stringify({
-          id: 1,
-          payload: liveDB,
-          updated_at: new Date().toISOString()
-        })
-      });
-      if (!res.ok) throw new Error(`Supabase Write Error ${res.status}`);
-    } catch (err) {
-      console.warn('Saved locally; Supabase write failed:', err.message);
-      showToast('Saved Locally', `Synced to index.html locally (Supabase: ${err.message}).`);
+  isSavingDB = true;
+  let saved = false;
+  try {
+    const getRes = await authedFetch(
+      `${SUPABASE_URL}/rest/v1/tu_store_state?id=eq.1&select=payload`,
+      { cache: 'no-store' }
+    );
+    if (!getRes.ok) {
+      throw new Error(`Could not fetch latest data (HTTP ${getRes.status})`);
     }
+    const rows = await getRes.json();
+    const workingState = rows.length > 0 && rows[0].payload
+      ? normalizePublicState(rows[0].payload)
+      : normalizePublicState(liveDB);
+
+    const shouldProceed = mutatorFn(workingState);
+    if (shouldProceed === false) {
+      liveDB = { ...workingState, ordersAndLeads: liveDB.ordersAndLeads };
+      return false;
+    }
+
+    // Explicitly write ONLY public storefront keys (never ordersAndLeads)
+    const publicPayload = {
+      bankDetails: workingState.bankDetails,
+      catalogProducts: workingState.catalogProducts,
+      galleryItems: workingState.galleryItems
+    };
+
+    const postRes = await authedFetch(`${SUPABASE_URL}/rest/v1/tu_store_state`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify({
+        id: 1,
+        payload: publicPayload,
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (!postRes.ok) {
+      throw new Error(`Supabase Write Error ${postRes.status}`);
+    }
+
+    liveDB = { ...publicPayload, ordersAndLeads: liveDB.ordersAndLeads };
+    saveSlimStorefrontCache(publicPayload);
+    if (syncChannel) {
+      syncChannel.postMessage({ type: 'DB_UPDATED', timestamp: Date.now(), action: actionLabel });
+    }
+    saved = true;
+  } catch (err) {
+    console.warn('Cloud save failed:', err.message);
+    if (isAdminUnlocked) {
+      showToast('Cloud Save Failed', `Change was not saved (${err.message}).`);
+    }
+  } finally {
+    isSavingDB = false;
+    if (isAdminUnlocked) refreshAdminUI();
   }
 
-  refreshAdminUI();
+  return saved;
 }
 
 // 5. IMAGE COMPRESSION FOR DEVICE PHOTO UPLOADS
@@ -377,7 +812,7 @@ function compressImageFile(file, maxWidth = 800, quality = 0.78) {
 
 function isValidImageSource(val) {
   if (!val) return false;
-  const trimmed = val.trim();
+  const trimmed = String(val).trim();
   return (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
@@ -388,36 +823,70 @@ function isValidImageSource(val) {
 }
 
 async function previewProductImage(input) {
-  if (input.files && input.files[0]) {
+  const wrap = document.getElementById('cmsImagePreviewWrap');
+  const img = document.getElementById('cmsImagePreview');
+  if (!input.files || !input.files[0]) {
+    pendingProductDataUrl = '';
+    const urlVal = document.getElementById('cmsImageUrl')?.value.trim() || '';
+    if (isValidImageSource(urlVal) && img && wrap) {
+      img.src = urlVal;
+      wrap.style.display = 'flex';
+    } else {
+      if (img) img.removeAttribute('src');
+      if (wrap) wrap.style.display = 'none';
+    }
+    return;
+  }
+  try {
     pendingProductDataUrl = await compressImageFile(input.files[0]);
-    const wrap = document.getElementById('cmsImagePreviewWrap');
-    const img = document.getElementById('cmsImagePreview');
-    img.src = pendingProductDataUrl;
-    wrap.style.display = 'flex';
+    if (img) img.src = pendingProductDataUrl;
+    if (wrap) wrap.style.display = 'flex';
+  } catch (_) {
+    pendingProductDataUrl = '';
+    if (img) img.removeAttribute('src');
+    if (wrap) wrap.style.display = 'none';
+    showToast('Invalid Image', 'Could not read that product image. Please pick a JPG or PNG file.');
   }
 }
 
 function previewProductUrl(url) {
   const wrap = document.getElementById('cmsImagePreviewWrap');
   const img = document.getElementById('cmsImagePreview');
+  if (!wrap || !img) return;
   if (isValidImageSource(url)) {
-    img.src = url.trim();
+    img.src = sanitizeUrl(url);
     wrap.style.display = 'flex';
   } else if (!pendingProductDataUrl) {
+    img.removeAttribute('src');
     wrap.style.display = 'none';
   }
 }
 
 async function previewGalleryImage(input) {
-  if (input.files && input.files[0]) {
-    pendingGalleryDataUrl = await compressImageFile(input.files[0]);
-    const wrap = document.getElementById('galImagePreviewWrap');
-    const img = document.getElementById('galImagePreview');
-    if (img && wrap) {
-      img.src = pendingGalleryDataUrl;
+  const wrap = document.getElementById('galImagePreviewWrap');
+  const img = document.getElementById('galImagePreview');
+  if (!input.files || !input.files[0]) {
+    pendingGalleryDataUrl = '';
+    const urlVal = document.getElementById('galImageUrl')?.value.trim() || '';
+    if (isValidImageSource(urlVal) && img && wrap) {
+      img.src = urlVal;
       wrap.style.display = 'flex';
+    } else {
+      if (img) img.removeAttribute('src');
+      if (wrap) wrap.style.display = 'none';
     }
+    return;
+  }
+  try {
+    pendingGalleryDataUrl = await compressImageFile(input.files[0]);
+    if (img) img.src = pendingGalleryDataUrl;
+    if (wrap) wrap.style.display = 'flex';
     showToast('Gallery Photo Ready', 'Device photo compressed for upload.');
+  } catch (_) {
+    pendingGalleryDataUrl = '';
+    if (img) img.removeAttribute('src');
+    if (wrap) wrap.style.display = 'none';
+    showToast('Invalid Image', 'Could not read that gallery photo. Please pick a JPG or PNG file.');
   }
 }
 
@@ -426,9 +895,10 @@ function previewGalleryUrl(url) {
   const img = document.getElementById('galImagePreview');
   if (!wrap || !img) return;
   if (isValidImageSource(url)) {
-    img.src = url.trim();
+    img.src = sanitizeUrl(url);
     wrap.style.display = 'flex';
   } else if (!pendingGalleryDataUrl) {
+    img.removeAttribute('src');
     wrap.style.display = 'none';
   }
 }
@@ -444,6 +914,10 @@ async function handleAddCMSProduct(e) {
   try {
     const name = document.getElementById('cmsName').value.trim();
     const price = Number(document.getElementById('cmsPrice').value);
+    if (!Number.isFinite(price) || price < 0) {
+      showToast('Invalid Price', 'Please enter a valid non-negative price in Naira.');
+      return;
+    }
     const category = document.getElementById('cmsCat').value;
     const availability = document.getElementById('cmsAvail').value;
     const colorsRaw = document.getElementById('cmsColors').value;
@@ -451,32 +925,47 @@ async function handleAddCMSProduct(e) {
     const urlInput = document.getElementById('cmsImageUrl').value.trim();
     const details = document.getElementById('cmsDetails').value.trim();
 
+    if (urlInput && !isValidImageSource(urlInput) && !pendingProductDataUrl) {
+      showToast('Invalid Image URL', 'Use a Media/ path or an https:// image link.');
+      return;
+    }
+
     const colors = colorsRaw
       ? colorsRaw.split(',').map(c => c.trim()).filter(Boolean)
       : ['Ivory Bone', 'Obsidian Noir'];
     const sizes = sizesRaw
       ? sizesRaw.split(',').map(s => s.trim()).filter(Boolean)
       : ['UK 8', 'UK 10', 'UK 12', 'UK 14', 'UK 16', 'Custom Fit'];
-    const img = pendingProductDataUrl || urlInput || 'Media/Pants.jpg';
+    const img = pendingProductDataUrl || sanitizeUrl(urlInput) || 'Media/Pants.jpg';
+    const prefix = 'TU-' + (category === 'rtw' ? 'RTW' : 'PS') + '-';
 
-    const newProduct = {
-      id: 'TU-' + (category === 'rtw' ? 'RTW' : 'PS') + '-' + Math.floor(100 + Math.random() * 900),
-      name,
-      category,
-      price,
-      availability,
-      colors,
-      sizes,
-      img,
-      details
-    };
+    const saved = await mutateAndSaveCloudDB(db => {
+      let newId = prefix + Math.floor(1000 + Math.random() * 9000);
+      while (db.catalogProducts.some(p => p.id === newId)) {
+        newId = prefix + Math.floor(1000 + Math.random() * 9000);
+      }
+      db.catalogProducts.unshift({
+        id: newId,
+        name,
+        category,
+        price,
+        availability,
+        colors,
+        sizes,
+        img,
+        details
+      });
+    }, `Published ${name}`);
 
-    liveDB.catalogProducts.unshift(newProduct);
-    await saveSharedDB(liveDB, `Published ${name}`);
-    e.target.reset();
-    pendingProductDataUrl = '';
-    document.getElementById('cmsImagePreviewWrap').style.display = 'none';
-    showToast('Published to Live Database', `${name} is now live on index.html!`);
+    if (saved) {
+      e.target.reset();
+      pendingProductDataUrl = '';
+      const imgPreview = document.getElementById('cmsImagePreview');
+      if (imgPreview) imgPreview.removeAttribute('src');
+      const wrap = document.getElementById('cmsImagePreviewWrap');
+      if (wrap) wrap.style.display = 'none';
+      showToast('Published to Live Database', `${name} is now live on index.html!`);
+    }
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -494,13 +983,24 @@ async function handleUpdateBank(e) {
     submitBtn.textContent = 'Saving Bank Details...';
   }
   try {
-    liveDB.bankDetails = {
+    const newBankDetails = {
       bankName: document.getElementById('cmsBankInput').value.trim(),
       accountNumber: document.getElementById('cmsAcctInput').value.trim(),
       accountName: document.getElementById('cmsAcctHolderInput').value.trim()
     };
-    await saveSharedDB(liveDB, 'Updated Bank Account');
-    showToast('Bank Details Saved', 'Storefront checkout bank details updated.');
+
+    if (!newBankDetails.bankName || !newBankDetails.accountNumber || !newBankDetails.accountName) {
+      showToast('Incomplete Bank Details', 'Please fill in bank name, account number, and account name.');
+      return;
+    }
+
+    const saved = await mutateAndSaveCloudDB(db => {
+      db.bankDetails = newBankDetails;
+    }, 'Updated Bank Account');
+
+    if (saved) {
+      showToast('Bank Details Saved', 'Live storefront checkout bank details updated.');
+    }
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -510,8 +1010,128 @@ async function handleUpdateBank(e) {
 }
 
 // 8. UPLOAD & MANAGE GALLERY PHOTOS & VIDEOS
+function isVideoUploadConfigured() {
+  return Boolean(CLOUDINARY_CLOUD_NAME && CLOUDINARY_UPLOAD_PRESET);
+}
+
+function setGalleryUploadStatus(message, percent) {
+  const box = document.getElementById('galUploadStatus');
+  const text = document.getElementById('galUploadStatusText');
+  const bar = document.getElementById('galUploadBar');
+  if (!box) return;
+  if (!message) {
+    box.style.display = 'none';
+    if (bar) bar.style.width = '0%';
+    return;
+  }
+  box.style.display = 'block';
+  if (text) text.textContent = message;
+  if (bar && typeof percent === 'number') {
+    bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+  }
+}
+
+function previewGalleryVideoFile(input) {
+  const info = document.getElementById('galVideoFileInfo');
+  if (!info) return;
+  const file = input.files && input.files[0];
+  if (!file) {
+    info.textContent = '';
+    return;
+  }
+  const mb = file.size / 1048576;
+  if (!isVideoUploadConfigured()) {
+    info.style.color = 'var(--accent-text)';
+    info.textContent = 'Video upload is not set up yet. Add your Cloudinary details at the top of admin.js.';
+  } else if (mb > MAX_VIDEO_UPLOAD_MB) {
+    info.style.color = 'var(--accent-text)';
+    info.textContent = `${file.name} is ${mb.toFixed(1)} MB. The limit is ${MAX_VIDEO_UPLOAD_MB} MB, so please trim or compress it first.`;
+  } else {
+    info.style.color = 'var(--emerald)';
+    info.textContent = `${file.name} (${mb.toFixed(1)} MB) will be converted to a web-ready MP4 automatically.`;
+  }
+}
+
+function uploadVideoToCloudinary(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const url = `https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/video/upload`;
+    const form = new FormData();
+    form.append('file', file);
+    form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (_) {}
+      if (xhr.status >= 200 && xhr.status < 300 && data && data.public_id) {
+        resolve(data);
+      } else {
+        const reason = data && data.error && data.error.message
+          ? data.error.message
+          : `HTTP ${xhr.status}`;
+        reject(new Error(reason));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error while uploading. Check your connection and try again.'));
+    xhr.onabort = () => reject(new Error('Upload was cancelled.'));
+    xhr.send(form);
+  });
+}
+
+function encodeCloudinaryPublicId(publicId) {
+  return String(publicId).split('/').map(encodeURIComponent).join('/');
+}
+
+function buildCloudinaryVideoUrl(publicId) {
+  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/video/upload/${CLOUDINARY_VIDEO_TRANSFORM}/${encodeCloudinaryPublicId(publicId)}.mp4`;
+}
+
+function buildCloudinaryPosterUrl(publicId) {
+  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/video/upload/so_auto,w_700,c_limit,f_jpg,q_auto/${encodeCloudinaryPublicId(publicId)}.jpg`;
+}
+
+function probeVideoOnce(url) {
+  return new Promise(resolve => {
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.muted = true;
+    let finished = false;
+    const done = ok => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      probe.onloadedmetadata = null;
+      probe.onerror = null;
+      probe.removeAttribute('src');
+      try { probe.load(); } catch (_) {}
+      resolve(ok);
+    };
+    const timer = setTimeout(() => done(false), 20000);
+    probe.onloadedmetadata = () => done(true);
+    probe.onerror = () => done(false);
+    probe.src = url;
+  });
+}
+
+async function waitForVideoReady(url, onTick) {
+  const started = Date.now();
+  let attempt = 0;
+  while (Date.now() - started < VIDEO_CONVERT_TIMEOUT_MS) {
+    attempt += 1;
+    if (await probeVideoOnce(`${url}?r=${attempt}`)) return true;
+    if (onTick) onTick(Math.round((Date.now() - started) / 1000));
+    await new Promise(r => setTimeout(r, 4000));
+  }
+  return false;
+}
+
 async function handleAddGalleryItem(e) {
   e.preventDefault();
+  const form = e.target;
   const submitBtn = document.getElementById('cmsGallerySubmitBtn');
   if (submitBtn) {
     submitBtn.disabled = true;
@@ -521,21 +1141,78 @@ async function handleAddGalleryItem(e) {
     const title = document.getElementById('galTitle').value.trim();
     const category = document.getElementById('galCategory').value;
     const urlInput = document.getElementById('galImageUrl').value.trim();
-    const videoInput = document.getElementById('galVideoUrl')?.value.trim() || '';
-    const img = pendingGalleryDataUrl || urlInput || (videoInput ? '' : 'Media/Pants.jpg');
+    let videoInput = sanitizeUrl(document.getElementById('galVideoUrl')?.value.trim() || '');
+    const videoFile = document.getElementById('galVideoFile')?.files?.[0] || null;
+    let posterFromVideo = '';
+    let conversionPending = false;
+
+    if (urlInput && !isValidImageSource(urlInput) && !pendingGalleryDataUrl) {
+      showToast('Invalid Image URL', 'Use a Media/ path or an https:// image link.');
+      return;
+    }
+
+    if (videoFile) {
+      if (!isVideoUploadConfigured()) {
+        showToast('Video Upload Not Set Up', 'Add your Cloudinary details at the top of admin.js first.');
+        return;
+      }
+      if (videoFile.size > MAX_VIDEO_UPLOAD_MB * 1048576) {
+        showToast('Video Too Large', `Please use a video under ${MAX_VIDEO_UPLOAD_MB} MB.`);
+        return;
+      }
+
+      if (submitBtn) submitBtn.textContent = 'Uploading video...';
+      setGalleryUploadStatus(`Uploading ${videoFile.name}...`, 0);
+
+      let result;
+      try {
+        result = await uploadVideoToCloudinary(videoFile, fraction => {
+          const pct = Math.round(fraction * 100);
+          setGalleryUploadStatus(`Uploading video... ${pct}%`, pct);
+        });
+      } catch (err) {
+        showToast('Video Upload Failed', err.message);
+        return;
+      }
+
+      videoInput = buildCloudinaryVideoUrl(result.public_id);
+      posterFromVideo = buildCloudinaryPosterUrl(result.public_id);
+
+      if (submitBtn) submitBtn.textContent = 'Converting video...';
+      setGalleryUploadStatus('Upload complete. Converting to a web-ready MP4...', 100);
+      const ready = await waitForVideoReady(videoInput, secs => {
+        setGalleryUploadStatus(`Converting to a web-ready MP4... ${secs}s`, 100);
+      });
+      conversionPending = !ready;
+    }
+
+    const img = pendingGalleryDataUrl || sanitizeUrl(urlInput) || posterFromVideo || (videoInput ? '' : 'Media/Pants.jpg');
 
     const newItem = { category, title };
     if (img) newItem.img = img;
     if (videoInput) newItem.videoSrc = videoInput;
 
-    liveDB.galleryItems.push(newItem);
-    await saveSharedDB(liveDB, `Added Gallery Item: ${title}`);
-    e.target.reset();
-    pendingGalleryDataUrl = '';
-    const galWrap = document.getElementById('galImagePreviewWrap');
-    if (galWrap) galWrap.style.display = 'none';
-    showToast('Gallery Updated', `${title} added to ${category}.`);
+    const saved = await mutateAndSaveCloudDB(db => {
+      db.galleryItems.push(newItem);
+    }, `Added Gallery Item: ${title}`);
+
+    if (saved) {
+      form.reset();
+      pendingGalleryDataUrl = '';
+      const galImg = document.getElementById('galImagePreview');
+      if (galImg) galImg.removeAttribute('src');
+      const galWrap = document.getElementById('galImagePreviewWrap');
+      if (galWrap) galWrap.style.display = 'none';
+      const videoInfo = document.getElementById('galVideoFileInfo');
+      if (videoInfo) videoInfo.textContent = '';
+      if (conversionPending) {
+        showToast('Gallery Updated', `${title} added. The video is still converting and will play within a few minutes.`);
+      } else {
+        showToast('Gallery Updated', `${title} added to ${category}.`);
+      }
+    }
   } finally {
+    setGalleryUploadStatus('');
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = '+ Upload Item to Storefront Gallery &rarr;';
@@ -558,78 +1235,321 @@ function renderAdminGallery(filter = currentGalleryFilter) {
     : indexedList.filter(({ item }) => item.category === filter);
 
   if (list.length === 0) {
+    lastAdminGalleryHTML = '';
     grid.innerHTML = `
-      <div class="arch-card" style="grid-column: 1 / -1; text-align:center; padding:2rem; background-color:var(--bg-ivory);">
+      <div class="arch-card" style="grid-column:1/-1;text-align:center;padding:2rem;background-color:var(--bg-ivory);">
         <span class="eyebrow-muted">NO GALLERY ITEMS IN THIS CATEGORY</span>
       </div>
     `;
     return;
   }
 
-  grid.innerHTML = list.map(({ item, idx }) => `
-    <article class="product-card">
-      <div>
-        <div class="product-media">
-          ${item.videoSrc ? `
-            <video
-              src="${escapeHTML(item.videoSrc)}"
-              ${item.img ? `poster="${escapeHTML(item.img)}"` : ''}
-              controls
-              playsinline
-              preload="metadata"
-            ></video>
-            <span class="media-type-pill">&#9654; VIDEO</span>
-          ` : `
-            <img src="${escapeHTML(item.img || '')}" alt="${escapeHTML(item.title)}" />
-          `}
-          <span class="badge-pill">${escapeHTML(item.category)}</span>
+  const galleryHTML = list.map(({ item, idx }) => {
+    const safeVideo = sanitizeUrl(item.videoSrc);
+    const safeImg = sanitizeUrl(item.img);
+    return `
+      <article class="product-card">
+        <div>
+          <div class="product-media">
+            ${safeVideo ? `
+              <video
+                controls
+                playsinline
+                webkit-playsinline
+                preload="metadata"
+                ${safeImg ? `poster="${escapeHTML(safeImg)}"` : ''}
+              >
+                ${buildVideoSourceTag(safeVideo)}
+                Your browser does not support HTML5 video.
+              </video>
+              <span class="media-type-pill">&#9654; VIDEO</span>
+            ` : `
+              <img src="${escapeHTML(safeImg)}" alt="${escapeHTML(item.title)}" />
+            `}
+            <span class="badge-pill">${escapeHTML(item.category)}</span>
+          </div>
+          <div class="product-body" style="padding:1.1rem;">
+            <h4 class="heading-md" style="font-size:1.15rem;">${escapeHTML(item.title)}</h4>
+          </div>
         </div>
-        <div class="product-body" style="padding:1.1rem;">
-          <h4 class="heading-md" style="font-size:1.15rem;">${escapeHTML(item.title)}</h4>
+        <div class="product-card-actions" style="padding:0 1.1rem 1.1rem;">
+          <button
+            type="button"
+            class="btn btn-terracotta"
+            style="padding:0.55rem 0.8rem;font-size:0.62rem;"
+            onclick="deleteGalleryItem(${idx}, '${escapeAttrArg(galleryItemSignature(item))}')"
+          >
+            Delete Item
+          </button>
         </div>
-      </div>
-      <div class="product-card-actions" style="padding:0 1.1rem 1.1rem;">
-        <button type="button" class="btn btn-terracotta" style="padding:0.55rem 0.8rem; font-size:0.62rem;" onclick="deleteGalleryItem(${idx})">
-          Delete Item
-        </button>
-      </div>
-    </article>
-  `).join('');
+      </article>
+    `;
+  }).join('');
+
+  if (galleryHTML === lastAdminGalleryHTML && grid.children.length === list.length) return;
+  lastAdminGalleryHTML = galleryHTML;
+  grid.innerHTML = galleryHTML;
+
+  grid.querySelectorAll('video').forEach(video => {
+    ['error', 'stalled', 'abort'].forEach(evt => {
+      video.addEventListener(evt, () => {
+        console.warn('Video issue (' + evt + '):', video.currentSrc, video.error);
+      });
+    });
+  });
 }
 
-async function deleteGalleryItem(idx) {
-  const target = liveDB.galleryItems[idx];
-  if (!target) return;
-  liveDB.galleryItems.splice(idx, 1);
-  await saveSharedDB(liveDB, 'Deleted Gallery Item');
-  showToast('Removed from Gallery', `${target.title} deleted.`);
+// 8b. ADMIN DELETE PASSPHRASE UI (Tab-scoped sessionStorage)
+function getCloudinaryPublicIdFromUrl(url) {
+  if (!url || typeof url !== 'string' || !CLOUDINARY_CLOUD_NAME) return '';
+  const marker = `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/video/upload/`;
+  if (!url.startsWith(marker)) return '';
+
+  let rest = url.slice(marker.length).split(/[?#]/)[0];
+  if (rest.startsWith(`${CLOUDINARY_VIDEO_TRANSFORM}/`)) {
+    rest = rest.slice(CLOUDINARY_VIDEO_TRANSFORM.length + 1);
+  } else {
+    const parts = rest.split('/');
+    while (parts.length > 1 && (/^v\d+$/.test(parts[0]) || parts[0].includes(','))) parts.shift();
+    rest = parts.join('/');
+  }
+  rest = rest.replace(/^v\d+\//, '').replace(/\.[A-Za-z0-9]{2,5}$/, '');
+  if (!rest) return '';
+  try {
+    return rest.split('/').map(decodeURIComponent).join('/');
+  } catch (_) {
+    return rest;
+  }
+}
+
+function syncAdminKeyUI() {
+  const statusEl = document.getElementById('adminDeleteKeyStatus');
+  const inputEl = document.getElementById('adminDeleteKeyInput');
+  let savedKey = '';
+  try { savedKey = sessionStorage.getItem(ADMIN_DELETE_KEY_STORAGE) || ''; } catch (_) {}
+
+  if (statusEl) {
+    statusEl.classList.toggle('is-set', Boolean(savedKey));
+    statusEl.innerHTML = savedKey ? '&#9679; SAVED FOR THIS TAB' : '&#9679; NOT SET';
+  }
+  if (inputEl && !inputEl.value) {
+    inputEl.placeholder = savedKey
+      ? 'Saved for this tab — enter new key to replace'
+      : 'Enter admin delete passphrase...';
+  }
+}
+
+function toggleAdminKeyVisibility() {
+  const inputEl = document.getElementById('adminDeleteKeyInput');
+  const btnEl = document.getElementById('adminKeyToggleBtn');
+  if (!inputEl) return;
+  const showing = inputEl.type === 'text';
+  inputEl.type = showing ? 'password' : 'text';
+  if (btnEl) btnEl.textContent = showing ? 'Show' : 'Hide';
+}
+
+function handleSaveAdminPassphrase(e) {
+  e.preventDefault();
+  const inputEl = document.getElementById('adminDeleteKeyInput');
+  const key = (inputEl?.value || '').trim();
+  if (!key) {
+    showToast('Passphrase Required', 'Enter your admin delete passphrase first.');
+    inputEl?.focus();
+    return;
+  }
+  try {
+    sessionStorage.setItem(ADMIN_DELETE_KEY_STORAGE, key);
+  } catch (_) {
+    showToast('Session Storage Blocked', 'Your browser blocked session storage for this tab.');
+    return;
+  }
+  if (inputEl) {
+    inputEl.value = '';
+    inputEl.type = 'password';
+  }
+  const btnEl = document.getElementById('adminKeyToggleBtn');
+  if (btnEl) btnEl.textContent = 'Show';
+  syncAdminKeyUI();
+  showToast('Passphrase Saved', 'Saved for this browser tab only.');
+}
+
+function getAdminDeleteKey() {
+  let key = '';
+  try { key = sessionStorage.getItem(ADMIN_DELETE_KEY_STORAGE) || ''; } catch (_) {}
+  if (key) return key;
+
+  const inputEl = document.getElementById('adminDeleteKeyInput');
+  if (inputEl) {
+    const typed = inputEl.value.trim();
+    if (typed) {
+      try { sessionStorage.setItem(ADMIN_DELETE_KEY_STORAGE, typed); } catch (_) {}
+      inputEl.value = '';
+      syncAdminKeyUI();
+      return typed;
+    }
+    document.getElementById('sec-security')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    inputEl.focus();
+    return '';
+  }
+
+  return '';
+}
+
+function clearAdminDeleteKey(showFeedback = false) {
+  try { sessionStorage.removeItem(ADMIN_DELETE_KEY_STORAGE); } catch (_) {}
+  const inputEl = document.getElementById('adminDeleteKeyInput');
+  if (inputEl) {
+    inputEl.value = '';
+    inputEl.type = 'password';
+  }
+  const btnEl = document.getElementById('adminKeyToggleBtn');
+  if (btnEl) btnEl.textContent = 'Show';
+  syncAdminKeyUI();
+  if (showFeedback) {
+    showToast('Passphrase Cleared', 'Removed the admin delete passphrase from this tab.');
+  }
+}
+
+async function deleteCloudinaryVideo(publicId) {
+  const key = getAdminDeleteKey();
+  if (!key) {
+    return {
+      ok: false,
+      message: 'No passphrase set. Save it in the Security card above, then delete the video file manually in Cloudinary if needed.'
+    };
+  }
+  try {
+    const res = await authedFetch(`${SUPABASE_URL}/functions/v1/${CLOUDINARY_DELETE_FUNCTION}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-key': key
+      },
+      body: JSON.stringify({ public_id: publicId })
+    });
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+
+    if (res.status === 403) {
+      clearAdminDeleteKey(false);
+      return { ok: false, message: 'Wrong passphrase, so the video file was kept in Cloudinary.' };
+    }
+    if (res.status === 404) {
+      return { ok: false, message: 'The Cloudinary delete function is not set up in Supabase yet, so the video file was kept.' };
+    }
+    if (res.ok && data.ok) {
+      return {
+        ok: true,
+        message: data.result === 'not found'
+          ? 'The video file was already gone from Cloudinary.'
+          : 'The video file was also deleted from Cloudinary.'
+      };
+    }
+    return { ok: false, message: data.error || `Cloudinary cleanup failed (HTTP ${res.status}).` };
+  } catch (err) {
+    return { ok: false, message: `Could not reach the delete function (${err.message}), so the video file was kept.` };
+  }
+}
+
+async function deleteGalleryItem(idx, expectedSig = '') {
+  const current = expectedSig
+    ? liveDB.galleryItems.find(item => galleryItemSignature(item) === expectedSig)
+    : liveDB.galleryItems[idx];
+
+  if (current) {
+    const hasCloudVideo = Boolean(getCloudinaryPublicIdFromUrl(current.videoSrc));
+    const message = hasCloudVideo
+      ? `Delete "${current.title || 'this item'}"?\n\nThe video file will also be permanently deleted from Cloudinary. This cannot be undone.`
+      : `Delete "${current.title || 'this item'}" from the gallery?`;
+    if (!window.confirm(message)) return;
+  }
+
+  let deletedTitle = '';
+  let publicIdToRemove = '';
+  const saved = await mutateAndSaveCloudDB(db => {
+    const targetIdx = expectedSig
+      ? db.galleryItems.findIndex(item => galleryItemSignature(item) === expectedSig)
+      : idx;
+    if (targetIdx < 0 || targetIdx >= db.galleryItems.length) {
+      showToast('Already Removed', 'That gallery item was already deleted or updated.');
+      return false;
+    }
+    const removed = db.galleryItems[targetIdx];
+    deletedTitle = removed.title || 'Item';
+    db.galleryItems.splice(targetIdx, 1);
+
+    const publicId = getCloudinaryPublicIdFromUrl(removed.videoSrc);
+    if (publicId) {
+      const stillUsed = db.galleryItems.some(g => getCloudinaryPublicIdFromUrl(g.videoSrc) === publicId);
+      if (!stillUsed) publicIdToRemove = publicId;
+    }
+  }, 'Deleted Gallery Item');
+
+  if (!saved) return;
+
+  if (!publicIdToRemove) {
+    showToast('Removed from Gallery', `${deletedTitle} deleted.`);
+    return;
+  }
+
+  showToast('Removed from Gallery', `${deletedTitle} deleted. Removing the video file from Cloudinary...`);
+  const result = await deleteCloudinaryVideo(publicIdToRemove);
+  showToast(
+    result.ok ? 'Video Deleted' : 'Video File Kept in Cloudinary',
+    result.ok
+      ? `${deletedTitle}: ${result.message}`
+      : `${deletedTitle} is off the gallery. ${result.message} You can delete it by hand in the Cloudinary Media Library.`
+  );
 }
 
 // 9. CYCLE STOCK STATUS OR DELETE PRODUCT
 async function toggleProductStock(id) {
-  const item = liveDB.catalogProducts.find(p => p.id === id);
-  if (!item) return;
+  let updatedName = '';
+  let updatedAvail = '';
+  const saved = await mutateAndSaveCloudDB(db => {
+    const item = db.catalogProducts.find(p => p.id === id);
+    if (!item) {
+      showToast('Not Found', 'This product is no longer in the database.');
+      return false;
+    }
+    const avail = String(item.availability || '');
+    if (avail.includes('In Stock')) {
+      item.availability = 'Made to Order (5–7 Days)';
+    } else if (avail.includes('Made to Order')) {
+      item.availability = 'Sold Out — Archive Only';
+    } else {
+      item.availability = 'In Stock — Ready to Ship';
+    }
+    updatedName = item.name;
+    updatedAvail = item.availability;
+  }, `Updated status for ${id}`);
 
-  if (item.availability.includes('In Stock')) {
-    item.availability = 'Made to Order (5–7 Days)';
-  } else if (item.availability.includes('Made to Order')) {
-    item.availability = 'Sold Out — Archive Only';
-  } else {
-    item.availability = 'In Stock — Ready to Ship';
+  if (saved) {
+    showToast('Status Updated', `${updatedName} is now "${updatedAvail}".`);
   }
-
-  await saveSharedDB(liveDB, `Updated status for ${item.name}`);
-  showToast('Status Updated', `${item.name} is now "${item.availability}".`);
 }
 
 async function deleteProduct(id) {
-  const target = liveDB.catalogProducts.find(p => p.id === id);
-  liveDB.catalogProducts = liveDB.catalogProducts.filter(p => p.id !== id);
-  await saveSharedDB(liveDB, 'Deleted Product');
-  showToast('Product Deleted', `${target ? target.name : id} removed.`);
+  const existing = liveDB.catalogProducts.find(p => p.id === id);
+  if (!window.confirm(`Delete "${existing?.name || id}" from the live storefront catalog?`)) return;
+
+  let deletedName = id;
+  const saved = await mutateAndSaveCloudDB(db => {
+    const target = db.catalogProducts.find(p => p.id === id);
+    if (!target) {
+      showToast('Already Removed', 'This product was already deleted.');
+      return false;
+    }
+    deletedName = target.name;
+    db.catalogProducts = db.catalogProducts.filter(p => p.id !== id);
+  }, 'Deleted Product');
+
+  if (saved) {
+    showToast('Product Deleted', `${deletedName} removed.`);
+  }
 }
 
-// 10. RENDER ADMIN CATALOG & RECEIPT-ENABLED ORDERS
+// 10. RENDER ADMIN CATALOG & PRIVATE tu_orders CRUD
 function renderAdminCatalog(filter = currentAdminFilter) {
   currentAdminFilter = filter;
   document.querySelectorAll('[data-admin-filter]').forEach(btn => {
@@ -644,6 +1564,7 @@ function renderAdminCatalog(filter = currentAdminFilter) {
   if (!grid) return;
 
   if (list.length === 0) {
+    lastAdminCatalogHTML = '';
     grid.innerHTML = `
       <div class="arch-card" style="grid-column: 1 / -1; text-align:center; padding:2.5rem; background-color:var(--bg-ivory);">
         <span class="eyebrow-muted">NO PRODUCTS FOUND IN THIS CATEGORY</span>
@@ -652,30 +1573,38 @@ function renderAdminCatalog(filter = currentAdminFilter) {
     return;
   }
 
-  grid.innerHTML = list.map(p => `
-    <article class="product-card">
-      <div>
-        <div class="product-media">
-          <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" />
-          <span class="badge-pill">${escapeHTML(p.id)} &bull; ${escapeHTML(p.availability)}</span>
+  const catalogHTML = list.map(p => {
+    const safeId = escapeAttrArg(p.id);
+    const safeImg = sanitizeUrl(p.img);
+    return `
+      <article class="product-card">
+        <div>
+          <div class="product-media">
+            <img src="${escapeHTML(safeImg)}" alt="${escapeHTML(p.name)}" />
+            <span class="badge-pill">${escapeHTML(p.id)} &bull; ${escapeHTML(p.availability || 'In Stock')}</span>
+          </div>
+          <div class="product-body">
+            <span class="eyebrow">${p.category === 'rtw' ? 'READY-TO-WEAR' : 'SIGNATURE PANTS SET'}</span>
+            <h3 class="heading-md">${escapeHTML(p.name)}</h3>
+            <p class="product-price">₦${Math.round(Number(p.price) || 0).toLocaleString('en-NG')}</p>
+            <p class="body-sm">${escapeHTML(p.details)}</p>
+          </div>
         </div>
-        <div class="product-body">
-          <span class="eyebrow">${p.category === 'rtw' ? 'READY-TO-WEAR' : 'SIGNATURE PANTS SET'}</span>
-          <h3 class="heading-md">${escapeHTML(p.name)}</h3>
-          <p class="product-price">₦${Number(p.price).toLocaleString('en-NG')}</p>
-          <p class="body-sm">${escapeHTML(p.details)}</p>
+        <div class="product-card-actions">
+          <button type="button" class="btn btn-outline" style="padding:0.65rem 0.8rem; font-size:0.62rem;" onclick="toggleProductStock('${safeId}')">
+            Cycle Status
+          </button>
+          <button type="button" class="btn btn-terracotta" style="padding:0.65rem 0.9rem; font-size:0.62rem;" onclick="deleteProduct('${safeId}')">
+            Delete
+          </button>
         </div>
-      </div>
-      <div class="product-card-actions">
-        <button type="button" class="btn btn-outline" style="padding:0.65rem 0.8rem; font-size:0.62rem;" onclick="toggleProductStock('${escapeHTML(p.id)}')">
-          Cycle Status
-        </button>
-        <button type="button" class="btn btn-terracotta" style="padding:0.65rem 0.9rem; font-size:0.62rem;" onclick="deleteProduct('${escapeHTML(p.id)}')">
-          Delete
-        </button>
-      </div>
-    </article>
-  `).join('');
+      </article>
+    `;
+  }).join('');
+
+  if (catalogHTML === lastAdminCatalogHTML && grid.children.length === list.length) return;
+  lastAdminCatalogHTML = catalogHTML;
+  grid.innerHTML = catalogHTML;
 }
 
 function renderAdminOrders(filter = currentOrderFilter) {
@@ -696,6 +1625,7 @@ function renderAdminOrders(filter = currentOrderFilter) {
   });
 
   if (filtered.length === 0) {
+    lastAdminOrdersHTML = '';
     container.innerHTML = `
       <div class="arch-card" style="grid-column: 1 / -1; text-align:center; padding:2.5rem;">
         <span class="eyebrow-muted">NO ORDERS OR RECEIPTS IN THIS VIEW</span>
@@ -705,11 +1635,14 @@ function renderAdminOrders(filter = currentOrderFilter) {
     return;
   }
 
-  container.innerHTML = filtered.map(({ entry, idx }) => {
+  const ordersHTML = filtered.map(({ entry, idx }) => {
     const isVerified = entry.status === 'Paid & Verified';
+    const safeEntryId = escapeAttrArg(entry.id || '');
+    const safeReceipt = sanitizeUrl(entry.receiptImg);
+    const styleRefs = Array.isArray(entry.styleRefs) ? entry.styleRefs.map(sanitizeUrl).filter(Boolean) : [];
     const statusBadge = isVerified
       ? `<span class="filter-pill" style="background:var(--emerald); color:#fff; border-color:var(--emerald); padding:0.25rem 0.7rem; font-size:0.6rem;">&#10003; PAID &amp; VERIFIED</span>`
-      : `<span class="filter-pill" style="background:var(--accent-blush); color:var(--accent-terracotta); border-color:var(--accent-terracotta); padding:0.25rem 0.7rem; font-size:0.6rem;">&#9679; ${escapeHTML(entry.status || 'PENDING VERIFICATION')}</span>`;
+      : `<span class="filter-pill" style="background:var(--accent-blush); color:var(--accent-text); border-color:var(--accent-terracotta); padding:0.25rem 0.7rem; font-size:0.6rem;">&#9679; ${escapeHTML(entry.status || 'PENDING VERIFICATION')}</span>`;
 
     return `
       <div class="arch-card" style="background-color:var(--bg-paper);">
@@ -718,33 +1651,33 @@ function renderAdminOrders(filter = currentOrderFilter) {
             <span class="eyebrow">${escapeHTML(entry.type)}</span>
             ${statusBadge}
           </div>
-          <p class="eyebrow-muted" style="margin-top:0.35rem; font-size:0.62rem;">Logged: ${escapeHTML(entry.timestamp)}</p>
+          <p class="eyebrow-muted" style="margin-top:0.35rem; font-size:0.62rem;">Logged: ${escapeHTML(entry.timestamp || '')}</p>
           <h3 class="heading-md" style="margin-top:0.4rem;">${escapeHTML(entry.title)}</h3>
           <p class="body-sm" style="margin-top:0.5rem; white-space:pre-line;">${escapeHTML(entry.summary)}</p>
 
-          ${entry.receiptImg ? `
+          ${safeReceipt ? `
             <div style="margin-top:1rem; padding:0.85rem; background:var(--bg-ivory); border:1px solid var(--hairline-strong); border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
               <div style="display:flex; align-items:center; gap:0.85rem;">
                 <img
-                  src="${escapeHTML(entry.receiptImg)}"
+                  src="${escapeHTML(safeReceipt)}"
                   alt="Bank Transfer Receipt"
                   style="width:64px; height:84px; object-fit:cover; border-radius:6px; border:1px solid var(--hairline-strong); cursor:pointer;"
-                  onclick="openReceiptModal(${idx})"
+                  onclick="openReceiptModal(${idx}, '${safeEntryId}')"
                 />
                 <div>
                   <span class="eyebrow" style="color:var(--emerald);">BANK RECEIPT UPLOADED</span>
                   <p class="body-sm" style="font-size:0.78rem;">Click thumbnail or button to inspect full receipt.</p>
                 </div>
               </div>
-              <button type="button" class="filter-pill" onclick="openReceiptModal(${idx})">
+              <button type="button" class="filter-pill" onclick="openReceiptModal(${idx}, '${safeEntryId}')">
                 View Receipt &nearr;
               </button>
             </div>
           ` : ''}
 
-          ${Array.isArray(entry.styleRefs) && entry.styleRefs.length > 0 ? `
+          ${styleRefs.length > 0 ? `
             <div style="margin-top:0.85rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
-              ${entry.styleRefs.map(src => `<img src="${escapeHTML(src)}" alt="Bespoke Style Reference" style="width:54px; height:72px; object-fit:cover; border-radius:6px; border:1px solid var(--hairline-strong);" />`).join('')}
+              ${styleRefs.map(src => `<img src="${escapeHTML(src)}" alt="Bespoke Style Reference" style="width:54px; height:72px; object-fit:cover; border-radius:6px; border:1px solid var(--hairline-strong);" />`).join('')}
             </div>
           ` : ''}
         </div>
@@ -754,7 +1687,7 @@ function renderAdminOrders(filter = currentOrderFilter) {
             type="button"
             class="btn ${isVerified ? 'btn-outline' : 'btn-primary'}"
             style="flex:1; padding:0.65rem 0.85rem; font-size:0.62rem;"
-            onclick="toggleVerifyOrder(${idx})"
+            onclick="toggleVerifyOrder(${idx}, '${safeEntryId}')"
           >
             ${isVerified ? 'Mark as Pending' : '&#10003; Mark Paid & Verified'}
           </button>
@@ -764,7 +1697,7 @@ function renderAdminOrders(filter = currentOrderFilter) {
               type="button"
               class="btn"
               style="flex:1; background:var(--emerald); color:#fff; padding:0.65rem 0.85rem; font-size:0.62rem;"
-              onclick="sendWhatsAppReceiptConfirmation(${idx})"
+              onclick="sendWhatsAppReceiptConfirmation(${idx}, '${safeEntryId}')"
             >
               Confirm on WhatsApp &nearr;
             </button>
@@ -774,7 +1707,7 @@ function renderAdminOrders(filter = currentOrderFilter) {
             type="button"
             class="btn btn-terracotta"
             style="padding:0.65rem 0.85rem; font-size:0.62rem;"
-            onclick="deleteSingleOrder(${idx})"
+            onclick="deleteSingleOrder(${idx}, '${safeEntryId}')"
           >
             Delete
           </button>
@@ -782,21 +1715,55 @@ function renderAdminOrders(filter = currentOrderFilter) {
       </div>
     `;
   }).join('');
+
+  if (ordersHTML === lastAdminOrdersHTML && container.children.length === filtered.length) return;
+  lastAdminOrdersHTML = ordersHTML;
+  container.innerHTML = ordersHTML;
 }
 
-async function toggleVerifyOrder(idx) {
-  const item = liveDB.ordersAndLeads[idx];
-  if (!item) return;
-  item.status = (item.status === 'Paid & Verified') ? 'Pending Verification' : 'Paid & Verified';
-  await saveSharedDB(liveDB, `Order ${item.orderRef || idx} status updated`);
-  showToast('Order Status Updated', `Marked as "${item.status}".`);
+function findOrderIndex(list, idx, entryId) {
+  if (entryId) {
+    return list.findIndex(o => o.id === entryId);
+  }
+  return idx >= 0 && idx < list.length ? idx : -1;
 }
 
-function sendWhatsAppReceiptConfirmation(idx) {
-  const item = liveDB.ordersAndLeads[idx];
+async function toggleVerifyOrder(idx, entryId = '') {
+  const targetIdx = findOrderIndex(liveDB.ordersAndLeads, idx, entryId);
+  if (targetIdx < 0 || !liveDB.ordersAndLeads[targetIdx].id) {
+    showToast('Not Found', 'This order log is no longer available.');
+    return;
+  }
+  const item = liveDB.ordersAndLeads[targetIdx];
+  const newStatus = item.status === 'Paid & Verified' ? 'Pending Verification' : 'Paid & Verified';
+
+  try {
+    const res = await authedFetch(
+      `${SUPABASE_URL}/rest/v1/tu_orders?id=eq.${encodeURIComponent(item.id)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify({ status: newStatus })
+      }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    item.status = newStatus;
+    refreshAdminUI();
+    showToast('Order Status Updated', `Marked as "${newStatus}".`);
+  } catch (err) {
+    if (isAdminUnlocked) showToast('Update Failed', `Could not update order (${err.message}).`);
+  }
+}
+
+function sendWhatsAppReceiptConfirmation(idx, entryId = '') {
+  const targetIdx = findOrderIndex(liveDB.ordersAndLeads, idx, entryId);
+  const item = targetIdx >= 0 ? liveDB.ordersAndLeads[targetIdx] : null;
   if (!item || !item.customerPhone) return;
 
-  let cleanPhone = item.customerPhone.replace(/\D/g, '');
+  let cleanPhone = String(item.customerPhone).replace(/\D/g, '');
   if (cleanPhone.startsWith('0')) {
     cleanPhone = '234' + cleanPhone.slice(1);
   }
@@ -809,18 +1776,37 @@ function sendWhatsAppReceiptConfirmation(idx) {
     `Your pieces are now being prepared at our atelier for dispatch. We will share your delivery tracking details shortly.\n\n` +
     `Warm regards,\n*Triumphant Umoren Ltd*`;
 
-  window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+  window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
 }
 
-async function deleteSingleOrder(idx) {
-  liveDB.ordersAndLeads.splice(idx, 1);
-  await saveSharedDB(liveDB, 'Deleted Order Entry');
-  showToast('Entry Removed', 'Order log removed from database.');
+async function deleteSingleOrder(idx, entryId = '') {
+  const targetIdx = findOrderIndex(liveDB.ordersAndLeads, idx, entryId);
+  const existing = targetIdx >= 0 ? liveDB.ordersAndLeads[targetIdx] : null;
+  if (!existing || !existing.id) {
+    showToast('Already Removed', 'That order entry was already deleted.');
+    return;
+  }
+  if (!window.confirm(`Delete order log "${existing.title || 'this entry'}"? This cannot be undone.`)) return;
+
+  try {
+    const res = await authedFetch(
+      `${SUPABASE_URL}/rest/v1/tu_orders?id=eq.${encodeURIComponent(existing.id)}`,
+      { method: 'DELETE' }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    liveDB.ordersAndLeads = liveDB.ordersAndLeads.filter(o => o.id !== existing.id);
+    refreshAdminUI();
+    showToast('Entry Removed', 'Order log removed from database.');
+  } catch (err) {
+    if (isAdminUnlocked) showToast('Delete Failed', `Could not delete order (${err.message}).`);
+  }
 }
 
-function openReceiptModal(idx) {
-  const item = liveDB.ordersAndLeads[idx];
-  if (!item || !item.receiptImg) return;
+function openReceiptModal(idx, entryId = '') {
+  const targetIdx = findOrderIndex(liveDB.ordersAndLeads, idx, entryId);
+  const item = targetIdx >= 0 ? liveDB.ordersAndLeads[targetIdx] : null;
+  const safeReceipt = sanitizeUrl(item?.receiptImg);
+  if (!item || !safeReceipt) return;
 
   let modal = document.getElementById('adminReceiptLightbox');
   if (!modal) {
@@ -841,7 +1827,7 @@ function openReceiptModal(idx) {
         <button type="button" class="filter-pill" onclick="document.getElementById('adminReceiptLightbox').classList.remove('open')">Close &times;</button>
       </div>
       <div style="margin-top:1rem; max-height:70vh; overflow-y:auto; text-align:center; background:var(--bg-surface); padding:0.75rem; border-radius:var(--radius-sm);">
-        <img src="${escapeHTML(item.receiptImg)}" alt="Full Bank Receipt" style="max-width:100%; height:auto; margin:0 auto; border-radius:8px;" />
+        <img src="${escapeHTML(safeReceipt)}" alt="Full Bank Receipt" style="max-width:100%; height:auto; margin:0 auto; border-radius:8px;" />
       </div>
     </div>
   `;
@@ -849,29 +1835,46 @@ function openReceiptModal(idx) {
 }
 
 async function clearAllOrders() {
-  liveDB.ordersAndLeads = [];
-  await saveSharedDB(liveDB, 'Cleared Order Logs');
-  showToast('Logs Cleared', 'All incoming order logs have been cleared.');
+  if (!window.confirm('Clear ALL incoming order logs and uploaded receipts? This cannot be undone.')) return;
+  try {
+    const res = await authedFetch(
+      `${SUPABASE_URL}/rest/v1/tu_orders?id=not.is.null`,
+      { method: 'DELETE' }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    liveDB.ordersAndLeads = [];
+    refreshAdminUI();
+    showToast('Logs Cleared', 'All incoming order logs have been cleared.');
+  } catch (err) {
+    if (isAdminUnlocked) showToast('Clear Failed', `Could not clear orders (${err.message}).`);
+  }
 }
 
 function refreshAdminUI() {
-  document.getElementById('statTotalProducts').textContent = liveDB.catalogProducts.length;
-  document.getElementById('navCatalogCount').textContent = liveDB.catalogProducts.length;
-  document.getElementById('statTotalGallery').textContent = liveDB.galleryItems.length;
-  const navGal = document.getElementById('navGalleryCount');
-  if (navGal) navGal.textContent = liveDB.galleryItems.length;
-  document.getElementById('statBankAcct').textContent = liveDB.bankDetails.accountNumber;
-  document.getElementById('statBankName').textContent = `${liveDB.bankDetails.bankName} (${liveDB.bankDetails.accountName})`;
-  document.getElementById('statTotalOrders').textContent = liveDB.ordersAndLeads.length;
-  document.getElementById('navOrderCount').textContent = liveDB.ordersAndLeads.length;
+  if (!isAdminUnlocked) return;
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setText('statTotalProducts', liveDB.catalogProducts.length);
+  setText('navCatalogCount', liveDB.catalogProducts.length);
+  setText('statTotalGallery', liveDB.galleryItems.length);
+  setText('navGalleryCount', liveDB.galleryItems.length);
+  setText('statTotalOrders', liveDB.ordersAndLeads.length);
+  setText('navOrderCount', liveDB.ordersAndLeads.length);
+
+  const bank = liveDB.bankDetails || {};
+  const hasBank = Boolean(bank.bankName && bank.accountNumber && bank.accountName);
+  setText('statBankAcct', hasBank ? bank.accountNumber : '—');
+  setText('statBankName', hasBank ? `${bank.bankName} (${bank.accountName})` : 'Not configured yet');
 
   const activeEl = document.activeElement;
   const bankInput = document.getElementById('cmsBankInput');
   const acctInput = document.getElementById('cmsAcctInput');
   const holderInput = document.getElementById('cmsAcctHolderInput');
-  if (bankInput && activeEl !== bankInput) bankInput.value = liveDB.bankDetails.bankName;
-  if (acctInput && activeEl !== acctInput) acctInput.value = liveDB.bankDetails.accountNumber;
-  if (holderInput && activeEl !== holderInput) holderInput.value = liveDB.bankDetails.accountName;
+  if (bankInput && activeEl !== bankInput && bank.bankName) bankInput.value = bank.bankName;
+  if (acctInput && activeEl !== acctInput && bank.accountNumber) acctInput.value = bank.accountNumber;
+  if (holderInput && activeEl !== holderInput && bank.accountName) holderInput.value = bank.accountName;
 
   renderAdminCatalog(currentAdminFilter);
   renderAdminGallery(currentGalleryFilter);
@@ -890,14 +1893,17 @@ function exportDatabaseJSON() {
 }
 
 async function resetDatabaseToDefaults() {
-  liveDB = {
-    ...liveDB,
-    bankDetails: JSON.parse(JSON.stringify(DEFAULT_SEED_DB.bankDetails)),
-    catalogProducts: JSON.parse(JSON.stringify(defaultCatalogProducts)),
-    galleryItems: JSON.parse(JSON.stringify(defaultGalleryItems))
-  };
-  await saveSharedDB(liveDB, 'Reset Database to Default index.js Catalog & Gallery');
-  showToast('Catalog & Gallery Reset', 'Restored all 7 catalog pieces and 9 gallery items from index.js.');
+  if (!window.confirm('Reset the catalog and gallery back to the default items?\n\nYour bank details and customer orders will be preserved.')) {
+    return;
+  }
+  const saved = await mutateAndSaveCloudDB(db => {
+    db.catalogProducts = JSON.parse(JSON.stringify(defaultCatalogProducts));
+    db.galleryItems = JSON.parse(JSON.stringify(defaultGalleryItems));
+  }, 'Reset Catalog & Gallery to Defaults');
+
+  if (saved) {
+    showToast('Catalog & Gallery Reset', 'Restored all 7 catalog pieces and 9 gallery items. Bank details & orders preserved.');
+  }
 }
 
 function scrollToAdminSection(id) {
@@ -909,49 +1915,53 @@ function scrollToAdminSection(id) {
 }
 
 function openAdminMobileMenu() {
-  const drawer = document.getElementById('adminMobileDrawer');
-  if (drawer) drawer.classList.add('open');
+  document.getElementById('adminMobileDrawer')?.classList.add('open');
 }
 
 function closeAdminMobileMenu() {
-  const drawer = document.getElementById('adminMobileDrawer');
-  if (drawer) drawer.classList.remove('open');
+  document.getElementById('adminMobileDrawer')?.classList.remove('open');
 }
 
 function toggleAdminTheme() {
   const root = document.documentElement;
   if (root.getAttribute('data-theme') === 'dark') {
     root.removeAttribute('data-theme');
-    localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    safeSetLocalStorage(THEME_STORAGE_KEY, 'light');
   } else {
     root.setAttribute('data-theme', 'dark');
-    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    safeSetLocalStorage(THEME_STORAGE_KEY, 'dark');
   }
 }
 
 let toastTimeout = null;
 function showToast(title, msg) {
   const el = document.getElementById('siteToast');
-  document.getElementById('toastTitle').textContent = title;
-  document.getElementById('toastMsg').textContent = msg;
+  const titleEl = document.getElementById('toastTitle');
+  const msgEl = document.getElementById('toastMsg');
+  if (!el || !titleEl || !msgEl) return;
+  titleEl.textContent = title;
+  msgEl.textContent = msg;
   el.classList.add('show');
   if (toastTimeout) clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => el.classList.remove('show'), 4200);
 }
 
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!isAdminUnlocked) return;
+  document.getElementById('adminReceiptLightbox')?.classList.remove('open');
+  closeAdminMobileMenu();
+});
+
 if (syncChannel) {
   syncChannel.onmessage = event => {
-    if (event.data && (event.data.type === 'DB_UPDATED' || event.data.type === 'NEW_ORDER_LOGGED')) {
+    if (isAdminUnlocked && event.data && (event.data.type === 'DB_UPDATED' || event.data.type === 'NEW_ORDER_LOGGED')) {
       loadFromCloudDB(false);
     }
   };
 }
 
 window.addEventListener('storage', e => {
-  if (e.key === DB_STORAGE_KEY && e.newValue) {
-    liveDB = normalizeStorefrontMediaSafe(JSON.parse(e.newValue));
-    refreshAdminUI();
-  }
   if (e.key === THEME_STORAGE_KEY) {
     if (e.newValue === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -959,12 +1969,18 @@ window.addEventListener('storage', e => {
       document.documentElement.removeAttribute('data-theme');
     }
   }
+  if (isAdminUnlocked && e.key === STOREFRONT_CACHE_KEY && e.newValue) {
+    try {
+      const publicState = normalizePublicState(JSON.parse(e.newValue));
+      liveDB = { ...publicState, ordersAndLeads: liveDB.ordersAndLeads };
+      refreshAdminUI();
+    } catch (_) {}
+  }
 });
 
 window.addEventListener('DOMContentLoaded', () => {
   if (localStorage.getItem(THEME_STORAGE_KEY) === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
-  loadFromCloudDB(false);
-  setInterval(() => loadFromCloudDB(false), 10000);
+  initAdminAuth();
 });

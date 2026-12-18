@@ -36,7 +36,7 @@
           <button type="button" class="capsule-brand-btn" onclick="navigateTo('home')" aria-label="Triumphant Umoren Home">
             <span class="brand-logo-wrap">
               <img
-                src="Media/Logo.png"
+                src="Media/Logo.jpg"
                 alt="Triumphant Umoren Ltd Logo"
                 class="brand-logo-img"
                 onerror="handleBrandLogoFallback(this)"
@@ -1647,11 +1647,7 @@
           <div class="bank-box">
             <div class="bank-row">
               <span style="color:var(--ink-muted);">BANK:</span>
-              <strong id="bankNameText">Zenith Bank PLC</strong>
-            </div>
-            <div class="bank-row">
-              <span style="color:var(--ink-muted);">ACCOUNT NAME:</span>
-              <strong id="bankHolderText">Triumphant Umoren Ltd</strong>
+              <strong id="bankNameText" style="font-size:0.85rem;">Zenith Bank PLC</strong>
             </div>
             <div class="bank-row">
               <span style="color:var(--ink-muted);">ACCOUNT NO:</span>
@@ -1660,7 +1656,11 @@
                 <button type="button" class="filter-pill" style="padding:0.2rem 0.6rem; font-size:0.65rem;" onclick="copyBankAccount()">Copy</button>
               </div>
             </div>
-          </div>
+            <div class="bank-row">
+              <span style="color:var(--ink-muted);">ACCOUNT NAME:</span>
+              <strong id="bankHolderText" style="font-size:0.85rem;">Triumphant Umoren Ltd</strong>
+            </div>
+        </div>
 
           <form onsubmit="confirmBankTransferOrder(event)" style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1.25rem;">
             <span class="eyebrow">STEP 2 &mdash; CONFIRM DELIVERY &amp; UPLOAD RECEIPT</span>

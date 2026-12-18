@@ -10,17 +10,106 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
 </head>
-<body>
+<body class="admin-locked">
+  <!-- ========================================================================
+       SUPABASE AUTH ADMIN LOGIN OVERLAY
+       ======================================================================== -->
+  <div id="adminAuthOverlay" class="admin-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="adminAuthTitle">
+    <div class="admin-auth-card">
+      <div class="admin-auth-topbar">
+        <div class="admin-auth-brand">
+          <img
+            src="Media/Logo.jpg"
+            alt="Triumphant Umoren Ltd Logo"
+            class="brand-logo-img"
+            onerror="handleBrandLogoFallback(this)"
+          />
+          <svg class="brand-logo-fallback" style="display:none;" width="34" height="34" viewBox="0 0 44 44" fill="none" stroke="var(--accent-terracotta)" stroke-width="1.5">
+            <rect x="9" y="9" width="26" height="26" rx="2" transform="rotate(45 22 22)" />
+            <rect x="9" y="9" width="26" height="26" rx="2" />
+            <circle cx="22" cy="22" r="6.5" />
+          </svg>
+          <div>
+            <span style="font-family:var(--font-serif); font-size:0.95rem; font-weight:600; letter-spacing:0.22em; text-transform:uppercase; display:block; color:var(--ink);">TRIUMPHANT UMOREN</span>
+            <span style="font-family:var(--font-mono); font-size:0.54rem; letter-spacing:0.26em; text-transform:uppercase; color:var(--accent-text); display:block;">ATELIER ADMIN PORTAL</span>
+          </div>
+        </div>
+        <button type="button" class="capsule-icon-btn" onclick="toggleAdminTheme()" title="Toggle Dark/Light Theme" aria-label="Toggle Dark or Light Theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div>
+        <span class="eyebrow">RESTRICTED ACCESS</span>
+        <h1 id="adminAuthTitle" class="heading-lg" style="margin-top:0.25rem;">Admin Sign In</h1>
+        <p id="adminAuthStatusMsg" class="body-sm" style="margin-top:0.35rem;">
+          Sign in with your Supabase administrator account to manage the catalog, gallery, bank details, and client orders.
+        </p>
+      </div>
+
+      <div id="adminLoginError" class="admin-auth-error" role="alert" style="display:none;"></div>
+
+      <form id="adminAuthForm" class="admin-auth-form" onsubmit="handleAdminLogin(event)">
+        <div>
+          <label class="eyebrow-muted" for="adminLoginEmail" style="display:block; margin-bottom:0.35rem;">Admin Email</label>
+          <input
+            type="email"
+            id="adminLoginEmail"
+            class="input-field"
+            required
+            autocomplete="username"
+            placeholder="admin@triumphantumoren.com"
+          />
+        </div>
+
+        <div>
+          <label class="eyebrow-muted" for="adminLoginPassword" style="display:block; margin-bottom:0.35rem;">Password</label>
+          <div class="password-field-wrap">
+            <input
+              type="password"
+              id="adminLoginPassword"
+              class="input-field"
+              required
+              autocomplete="current-password"
+              placeholder="Enter password"
+            />
+            <button
+              type="button"
+              id="adminLoginPwdToggleBtn"
+              class="password-toggle-btn"
+              onclick="toggleLoginPasswordVisibility()"
+              aria-label="Show or hide password"
+            >Show</button>
+          </div>
+        </div>
+
+        <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%; margin-top:0.25rem;">
+          Sign In to Admin Portal &rarr;
+        </button>
+      </form>
+
+      <div class="admin-auth-footer">
+        <span>Session clears when this tab closes</span>
+        <a href="index.html" style="text-decoration:underline; color:var(--ink);">Back to Storefront &nearr;</a>
+      </div>
+    </div>
+  </div>
+
   <!-- ========================================================================
        FLOATING DUAL-PILL ADMIN HEADER BAR (Exact Structure from index.html)
        ======================================================================== -->
   <header class="site-header">
     <div class="dual-pill-stack">
       <div class="shipping-currency-pill">
-        <span id="dbSyncIndicator" style="color:var(--emerald); font-weight:700;">&#9679; CONNECTING TO SUPABASE CLOUD...</span>
+        <span id="dbSyncIndicator" style="color:var(--ink-muted); font-weight:700;">&#9679; SIGN IN REQUIRED</span>
         <button type="button" onclick="loadFromCloudDB(true)" style="text-decoration:underline; font-family:var(--font-mono); font-size:0.68rem; color:var(--ink-muted);">Sync Now</button>
         <span>&middot;</span>
-        <a href="index.html" target="_blank" style="text-decoration:underline; font-family:var(--font-mono); font-size:0.7rem;">Open Live Storefront &nearr;</a>
+        <span id="adminUserBadge" style="font-family:var(--font-mono); font-size:0.66rem; color:var(--ink-muted);"></span>
+        <button type="button" id="adminSignOutBtn" onclick="handleAdminSignOut(true)" style="text-decoration:underline; font-family:var(--font-mono); font-size:0.68rem; color:var(--accent-text); font-weight:700;">Sign Out</button>
+        <span>&middot;</span>
+        <a href="index.html" target="_blank" rel="noopener noreferrer" style="text-decoration:underline; font-family:var(--font-mono); font-size:0.7rem;">Open Live Storefront &nearr;</a>
       </div>
 
       <div class="main-capsule-navbar">
@@ -62,7 +151,7 @@
             </svg>
           </button>
 
-          <a href="index.html" target="_blank" class="filter-pill active" style="font-size:0.68rem; padding:0.45rem 0.95rem;">
+          <a href="index.html" target="_blank" rel="noopener noreferrer" class="filter-pill active" style="font-size:0.68rem; padding:0.45rem 0.95rem;">
             Storefront &nearr;
           </a>
 
@@ -96,7 +185,7 @@
           </svg>
           <div>
             <span style="font-family:var(--font-serif); font-size:0.95rem; font-weight:600; letter-spacing:0.24em; text-transform:uppercase; display:block; color:var(--ink);">TRIUMPHANT</span>
-            <span style="font-family:var(--font-mono); font-size:0.52rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--accent-terracotta); display:block;">ADMIN PORTAL</span>
+            <span style="font-family:var(--font-mono); font-size:0.52rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--accent-text); display:block;">ADMIN PORTAL</span>
           </div>
         </div>
         <button type="button" class="frosted-close-btn" onclick="closeAdminMobileMenu()" aria-label="Close Menu">&times;</button>
@@ -108,7 +197,9 @@
         <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-gallery'); closeAdminMobileMenu();">3. Gallery Upload &amp; Archive</button>
         <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-catalog'); closeAdminMobileMenu();">4. Live Catalog</button>
         <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-orders'); closeAdminMobileMenu();">5. Orders &amp; Receipts</button>
-        <a href="index.html" target="_blank" class="btn btn-primary" style="margin-top:1.25rem; width:100%;">Open Live Storefront &nearr;</a>
+        <button type="button" class="nav-direct-row" onclick="scrollToAdminSection('sec-security'); closeAdminMobileMenu();">Security &amp; Delete Key</button>
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="margin-top:1.25rem; width:100%;">Open Live Storefront &nearr;</a>
+        <button type="button" class="btn btn-outline" style="margin-top:0.6rem; width:100%;" onclick="closeAdminMobileMenu(); handleAdminSignOut(true);">Sign Out</button>
       </div>
     </div>
   </div>
@@ -116,7 +207,7 @@
   <!-- ========================================================================
        MAIN ADMIN PORTAL CONTENT
        ======================================================================== -->
-  <main class="view-section active" style="padding-top:138px;">
+  <main class="view-section active">
     <!-- KPI OVERVIEW BAR -->
     <div class="section-pad border-bottom" style="padding-top:2rem; padding-bottom:2.5rem; background-color:var(--bg-paper);">
       <div class="container">
@@ -125,7 +216,7 @@
             <span class="eyebrow">/ATELIER COMMAND CENTRE</span>
             <h1 class="heading-xl" style="margin-top:0.35rem;">Catalog, Gallery &amp; Bank Manager</h1>
             <p class="body-sm" style="margin-top:0.4rem;">
-              Every item you published or updated goes to main page.
+              Every item you publish or update appears live on the storefront.
             </p>
           </div>
           <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
@@ -147,14 +238,51 @@
           </div>
           <div class="arch-card" style="padding:1.35rem 1.5rem; background-color:var(--bg-ivory); gap:0.4rem;">
             <span class="eyebrow">ACTIVE BANK ACCOUNT</span>
-            <p id="statBankAcct" class="heading-md" style="color:var(--accent-terracotta);">1029384756</p>
-            <span id="statBankName" class="body-sm" style="font-size:0.78rem;">Zenith Bank PLC</span>
+            <p id="statBankAcct" class="heading-md" style="color:var(--accent-text);">&mdash;</p>
+            <span id="statBankName" class="body-sm" style="font-size:0.78rem;">Loading&hellip;</span>
           </div>
           <div class="arch-card" style="padding:1.35rem 1.5rem; background-color:var(--bg-ivory); gap:0.4rem;">
             <span class="eyebrow" style="color:var(--emerald);">CLIENT ORDERS &amp; RECEIPTS</span>
             <p id="statTotalOrders" class="heading-lg">0</p>
             <span class="body-sm" style="font-size:0.78rem;">Bank Transfers &amp; Bespoke Briefs</span>
           </div>
+        </div>
+
+        <!-- ADMIN DELETE PASSPHRASE (For Cloudinary Video Cleanup) -->
+        <div id="sec-security" class="arch-card admin-security-card" style="margin-top:1.25rem;">
+          <div class="admin-security-header">
+            <div>
+              <span class="eyebrow">SECURITY &bull; CLOUDINARY VIDEO DELETE KEY</span>
+              <p class="body-sm" style="margin-top:0.2rem; font-size:0.8rem;">
+                Saved in this browser tab only (cleared when the tab closes or you sign out). Used as <code>x-admin-key</code> when deleting Cloudinary videos.
+              </p>
+            </div>
+            <span id="adminDeleteKeyStatus" class="admin-key-status">&#9679; NOT SET</span>
+          </div>
+
+          <form id="adminSecurityForm" class="admin-security-form" onsubmit="handleSaveAdminPassphrase(event)" autocomplete="off">
+            <div class="password-field-wrap">
+              <label for="adminDeleteKeyInput" class="eyebrow-muted" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);">Admin Delete Passphrase</label>
+              <input
+                type="password"
+                id="adminDeleteKeyInput"
+                class="input-field"
+                placeholder="Enter admin delete passphrase..."
+                autocomplete="new-password"
+              />
+              <button
+                type="button"
+                id="adminKeyToggleBtn"
+                class="password-toggle-btn"
+                onclick="toggleAdminKeyVisibility()"
+                aria-label="Show or hide passphrase"
+              >Show</button>
+            </div>
+            <div class="admin-security-actions">
+              <button type="submit" class="btn btn-primary" style="padding:0.65rem 1.1rem; font-size:0.68rem;">Save for Tab</button>
+              <button type="button" class="btn btn-outline" style="padding:0.65rem 1rem; font-size:0.68rem;" onclick="clearAdminDeleteKey(true)">Clear</button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
@@ -177,22 +305,22 @@
               <form id="adminProductForm" onsubmit="handleAddCMSProduct(event)" style="display:flex; flex-direction:column; gap:0.95rem; margin-top:1.5rem;">
                 <div class="form-grid-2">
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Product Name *</label>
+                    <label class="eyebrow-muted" for="cmsName" style="display:block; margin-bottom:0.35rem;">Product Name</label>
                     <input type="text" id="cmsName" required class="input-field" placeholder="e.g. The Sovereign Wide-Leg Set" />
                   </div>
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Price in NGN (₦) *</label>
+                    <label class="eyebrow-muted" for="cmsPrice" style="display:block; margin-bottom:0.35rem;">Price in NGN (₦)</label>
                     <input type="number" id="cmsPrice" required min="0" step="100" class="input-field" placeholder="e.g. 98000" />
                   </div>
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Collection Category *</label>
+                    <label class="eyebrow-muted" for="cmsCat" style="display:block; margin-bottom:0.35rem;">Collection Category</label>
                     <select id="cmsCat" class="input-field">
                       <option value="pants-sets">Current Drop: Pants Sets</option>
                       <option value="rtw">Ready-to-Wear (Future Expansion)</option>
                     </select>
                   </div>
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Availability Status *</label>
+                    <label class="eyebrow-muted" for="cmsAvail" style="display:block; margin-bottom:0.35rem;">Availability Status</label>
                     <select id="cmsAvail" class="input-field">
                       <option value="In Stock — Ready to Ship">In Stock — Ready to Ship</option>
                       <option value="Made to Order (5–7 Days)">Made to Order (5–7 Days)</option>
@@ -202,28 +330,28 @@
                 </div>
 
                 <div>
-                  <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Available Colours (Comma-Separated)</label>
+                  <label class="eyebrow-muted" for="cmsColors" style="display:block; margin-bottom:0.35rem;">Available Colours (Comma-Separated)</label>
                   <input type="text" id="cmsColors" class="input-field" placeholder="e.g. Ivory Bone, Terracotta Rust, Obsidian Noir" />
                 </div>
 
                 <div>
-                  <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Available Sizes (Comma-Separated)</label>
+                  <label class="eyebrow-muted" for="cmsSizes" style="display:block; margin-bottom:0.35rem;">Available Sizes (Comma-Separated)</label>
                   <input type="text" id="cmsSizes" class="input-field" value="UK 6, UK 8, UK 10, UK 12, UK 14, UK 16, UK 18, UK 20, Custom Fit" />
                 </div>
 
                 <div class="form-grid-2">
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Upload Product Photo (From Device)</label>
+                    <label class="eyebrow-muted" for="cmsImageFile" style="display:block; margin-bottom:0.35rem;">Upload Product Photo (From Device)</label>
                     <input type="file" id="cmsImageFile" accept="image/*" class="input-field" onchange="previewProductImage(this)" />
                   </div>
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Or Paste Image Path / URL</label>
+                    <label class="eyebrow-muted" for="cmsImageUrl" style="display:block; margin-bottom:0.35rem;">Or Paste Image Path / URL</label>
                     <input type="text" id="cmsImageUrl" class="input-field" placeholder="Media/Pants.jpg or https://..." oninput="previewProductUrl(this.value)" />
                   </div>
                 </div>
 
                 <div id="cmsImagePreviewWrap" style="display:none; align-items:center; gap:1rem; padding:0.75rem; background:var(--bg-ivory); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
-                  <img id="cmsImagePreview" src="" alt="Product Preview" style="width:64px; height:84px; object-fit:cover; border-radius:6px;" />
+                  <img id="cmsImagePreview" alt="Product Preview" style="width:64px; height:84px; object-fit:cover; border-radius:6px;" />
                   <div>
                     <span class="eyebrow" style="color:var(--emerald);">IMAGE READY FOR UPLOAD</span>
                     <p class="body-sm" style="font-size:0.78rem;">Optimized for instant storefront rendering.</p>
@@ -231,7 +359,7 @@
                 </div>
 
                 <div>
-                  <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Garment Description / Tailoring Details *</label>
+                  <label class="eyebrow-muted" for="cmsDetails" style="display:block; margin-bottom:0.35rem;">Garment Description / Tailoring Details</label>
                   <textarea id="cmsDetails" rows="3" required class="input-field" placeholder="Describe the silhouette, fabric weight, and tailoring finish..."></textarea>
                 </div>
 
@@ -250,23 +378,23 @@
                 <span class="eyebrow">2. UPDATE CORPORATE BANK TRANSFER ACCOUNT</span>
                 <h2 class="heading-md" style="margin-top:0.4rem;">Storefront Bank-Transfer Details</h2>
                 <p class="body-sm" style="margin-top:0.35rem;">
-                  Updates the corporate bank details shown inside the customer&rsquo;s Shopping Bag drawer on <code>index.html</code>.
+                  Updates the corporate bank details shown inside the customer&rsquo;s Shopping Bag drawer on the storefront.
                 </p>
 
                 <form onsubmit="handleUpdateBank(event)" style="display:flex; flex-direction:column; gap:0.85rem; margin-top:1.25rem;">
                   <div class="form-grid-2">
                     <div>
-                      <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Bank Name *</label>
-                      <input type="text" id="cmsBankInput" required class="input-field" value="Zenith Bank PLC" />
+                      <label class="eyebrow-muted" for="cmsBankInput" style="display:block; margin-bottom:0.35rem;">Bank Name</label>
+                      <input type="text" id="cmsBankInput" required class="input-field" placeholder="Enter corporate bank name" />
                     </div>
                     <div>
-                      <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Account Number *</label>
-                      <input type="text" id="cmsAcctInput" required class="input-field" value="1029384756" />
+                      <label class="eyebrow-muted" for="cmsAcctInput" style="display:block; margin-bottom:0.35rem;">Account Number</label>
+                      <input type="text" id="cmsAcctInput" required class="input-field" placeholder="Enter 10-digit account number" />
                     </div>
                   </div>
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Corporate Account Name *</label>
-                    <input type="text" id="cmsAcctHolderInput" required class="input-field" value="Triumphant Umoren Ltd" />
+                    <label class="eyebrow-muted" for="cmsAcctHolderInput" style="display:block; margin-bottom:0.35rem;">Corporate Account Name</label>
+                    <input type="text" id="cmsAcctHolderInput" required class="input-field" placeholder="Enter corporate account name" />
                   </div>
                   <button type="submit" id="cmsBankSubmitBtn" class="btn btn-terracotta" style="width:100%;">
                     Save Corporate Bank Info &rarr;
@@ -281,17 +409,17 @@
                 <span class="eyebrow">3. PUBLISH TO HOUSE LOOKBOOK &amp; GALLERY</span>
                 <h2 class="heading-md" style="margin-top:0.4rem;">Add Visual Archive Item</h2>
                 <p class="body-sm" style="margin-top:0.35rem;">
-                  Adds new photography or video reels directly to the Gallery view on <code>index.html</code>.
+                  Adds new photography or video reels directly to the Gallery view on the storefront.
                 </p>
 
                 <form id="adminGalleryForm" onsubmit="handleAddGalleryItem(event)" style="display:flex; flex-direction:column; gap:0.85rem; margin-top:1.25rem;">
                   <div class="form-grid-2">
                     <div>
-                      <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Gallery Title / Caption *</label>
+                      <label class="eyebrow-muted" for="galTitle" style="display:block; margin-bottom:0.35rem;">Gallery Title / Caption</label>
                       <input type="text" id="galTitle" required class="input-field" placeholder="e.g. Executive Pants Suit Fitting" />
                     </div>
                     <div>
-                      <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Gallery Category *</label>
+                      <label class="eyebrow-muted" for="galCategory" style="display:block; margin-bottom:0.35rem;">Gallery Category</label>
                       <select id="galCategory" class="input-field">
                         <option value="Pants Sets">Pants Sets</option>
                         <option value="Bespoke">Bespoke</option>
@@ -302,25 +430,38 @@
 
                   <div class="form-grid-2">
                     <div>
-                      <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Upload Photo File</label>
+                      <label class="eyebrow-muted" for="galImageFile" style="display:block; margin-bottom:0.35rem;">Upload Photo File</label>
                       <input type="file" id="galImageFile" accept="image/*" class="input-field" onchange="previewGalleryImage(this)" />
                     </div>
                     <div>
-                      <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Or Paste Image Path / URL</label>
+                      <label class="eyebrow-muted" for="galImageUrl" style="display:block; margin-bottom:0.35rem;">Or Paste Image Path / URL</label>
                       <input type="text" id="galImageUrl" class="input-field" placeholder="Media/sleeve.jpg or https://..." oninput="previewGalleryUrl(this.value)" />
                     </div>
                   </div>
 
                   <div>
-                    <label class="eyebrow-muted" style="display:block; margin-bottom:0.35rem;">Optional Video Path / URL (.mp4 / .mov)</label>
+                    <label class="eyebrow-muted" for="galVideoFile" style="display:block; margin-bottom:0.35rem;">Upload Video File</label>
+                    <input type="file" id="galVideoFile" accept="video/*,.mov,.mp4,.m4v,.webm,.avi,.mkv,.3gp" class="input-field" onchange="previewGalleryVideoFile(this)" />
+                    <p id="galVideoFileInfo" class="body-sm" style="font-size:0.78rem; margin-top:0.35rem;"></p>
+                  </div>
+
+                  <div>
+                    <label class="eyebrow-muted" for="galVideoUrl" style="display:block; margin-bottom:0.35rem;">Or Paste Video Path / URL (.mp4)</label>
                     <input type="text" id="galVideoUrl" class="input-field" placeholder="e.g. Media/VID-20261130-WA0007.mp4" />
                   </div>
 
                   <div id="galImagePreviewWrap" style="display:none; align-items:center; gap:1rem; padding:0.75rem; background:var(--bg-ivory); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
-                    <img id="galImagePreview" src="" alt="Gallery Preview" style="width:64px; height:84px; object-fit:cover; border-radius:6px;" />
+                    <img id="galImagePreview" alt="Gallery Preview" style="width:64px; height:84px; object-fit:cover; border-radius:6px;" />
                     <div>
                       <span class="eyebrow" style="color:var(--emerald);">GALLERY MEDIA READY</span>
                       <p class="body-sm" style="font-size:0.78rem;">Ready to publish to the storefront lookbook.</p>
+                    </div>
+                  </div>
+
+                  <div id="galUploadStatus" style="display:none; padding:0.75rem 0.9rem; background:var(--bg-ivory); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
+                    <span id="galUploadStatusText" class="eyebrow" style="color:var(--emerald); font-size:0.66rem;">Uploading...</span>
+                    <div style="margin-top:0.5rem; height:6px; background:var(--hairline); border-radius:999px; overflow:hidden;">
+                      <div id="galUploadBar" style="height:100%; width:0%; background:var(--accent-terracotta); transition:width 0.3s ease;"></div>
                     </div>
                   </div>
 
@@ -400,8 +541,8 @@
   </main>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="siteToast" class="toast">
-    <strong id="toastTitle" style="font-size:0.82rem; color:var(--accent-terracotta);">Admin Database Sync</strong>
+  <div id="siteToast" class="toast" role="status" aria-live="polite">
+    <strong id="toastTitle" style="font-size:0.82rem; color:var(--accent-text);">Admin Database Sync</strong>
     <span id="toastMsg" style="font-size:0.78rem; opacity:0.9;"></span>
   </div>
 

@@ -2195,3 +2195,256 @@ video:-moz-full-screen {
     right: -3px !important;
   }
 }
+
+/* ==========================================================================
+   ADMIN TOP DATABASE STATUS BAR RESPONSIVENESS (ALL MOBILE WIDTHS)
+   ========================================================================== */
+.site-header > div:first-child:has(#dbSyncIndicator),
+div:has(> #dbSyncIndicator) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.2rem 0.55rem !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0.45rem 0.85rem !important;
+  border-radius: 16px !important;
+  white-space: normal !important;
+  text-align: center !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+  font-size: clamp(0.58rem, 2.2vw, 0.68rem) !important;
+  line-height: 1.35 !important;
+}
+
+#dbSyncIndicator {
+  display: inline-block !important;
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+  text-align: center !important;
+  line-height: 1.35 !important;
+  max-width: 100% !important;
+}
+
+div:has(> #dbSyncIndicator) a,
+div:has(> #dbSyncIndicator) button {
+  white-space: nowrap !important;
+  font-size: inherit !important;
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 480px) {
+  #dbSyncIndicator {
+    flex: 1 1 100% !important;
+    font-size: 0.58rem !important;
+    letter-spacing: 0.06em !important;
+  }
+
+  div:has(> #dbSyncIndicator) {
+    padding: 0.42rem 0.65rem !important;
+    border-radius: 14px !important;
+    gap: 0.22rem 0.45rem !important;
+  }
+}
+
+@media (max-width: 340px) {
+  #dbSyncIndicator {
+    font-size: 0.53rem !important;
+    letter-spacing: 0.04em !important;
+  }
+}
+
+/* ==========================================================================
+   16. ADMIN PASSPHRASE / SECURITY CONTROLS
+   ========================================================================== */
+.admin-security-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.35rem 1.5rem;
+  background-color: var(--bg-ivory);
+  scroll-margin-top: 115px;
+}
+
+.admin-security-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-security-form {
+  display: flex;
+  align-items: stretch;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.password-field-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+}
+
+.password-field-wrap .input-field {
+  width: 100%;
+  padding-right: 4.5rem;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.55rem;
+  cursor: pointer;
+}
+
+.password-toggle-btn:hover {
+  color: var(--ink);
+  border-color: var(--ink-muted);
+}
+
+.admin-key-status {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.admin-key-status.is-set {
+  color: var(--emerald);
+}
+
+.admin-security-actions {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .admin-security-actions,
+  .admin-security-actions .btn {
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   17. ADMIN SUPABASE AUTH LOGIN OVERLAY
+   ========================================================================== */
+body.admin-locked {
+  overflow: hidden;
+}
+
+body.admin-locked header.site-header,
+body.admin-locked main.view-section,
+body.admin-locked #adminMobileDrawer {
+  display: none;
+}
+
+body:not(.admin-locked) .admin-auth-overlay {
+  display: none;
+}
+
+.admin-auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background-color: var(--bg-ivory);
+  background-image: radial-gradient(circle at top center, var(--bg-surface) 0%, var(--bg-ivory) 70%);
+  overflow-y: auto;
+}
+
+.admin-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  padding: 2rem 1.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+}
+
+.admin-auth-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin-auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-auth-brand .brand-logo-img {
+  width: 38px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid var(--hairline-strong);
+}
+
+.admin-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.admin-auth-error {
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-terracotta);
+  background-color: var(--accent-blush);
+  color: var(--accent-text);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.admin-auth-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--ink-muted);
+}
+
+.toast {
+  z-index: 5000;
+}
+
+@media (max-width: 480px) {
+  .admin-auth-card {
+    padding: 1.5rem 1.25rem;
+  }
+}
