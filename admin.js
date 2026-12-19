@@ -5,8 +5,8 @@
 
 // 1. SUPABASE CLOUD CREDENTIALS (Matches index.js)
 const SUPABASE_URL = 'https://dvdjxyampgfkbbbryhdb.supabase.co';
-// Note: Legacy anon JWT keys deprecate in early 2027. Swap this for your
-// sb_publishable_... key from Supabase Settings -> API Keys when ready.
+// Note: Legacy anon JWT keys are being deprecated by Supabase in early 2027.
+// Swap this for your sb_publishable_... key from Settings -> API Keys when ready.
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2ZGp4eWFtcGdma2JiYnJ5aGRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDgwMjIsImV4cCI6MjExMDIyNDAyMn0.aXio7ZJRvkJqPX6Gm8iwxEY_-foiZG4EGU11RpuCgu0';
 const DB_STORAGE_KEY = 'TU_SHARED_DB_V1';
 const STOREFRONT_CACHE_KEY = 'TU_STOREFRONT_CACHE_V1';
@@ -23,6 +23,11 @@ const VIDEO_CONVERT_TIMEOUT_MS = 8 * 60 * 1000;
 
 const CLOUDINARY_DELETE_FUNCTION = 'delete-cloudinary-video';
 const ADMIN_DELETE_KEY_STORAGE = 'TU_ADMIN_DELETE_KEY';
+
+// Order emails go through FormSubmit to this address (same one the storefront uses),
+// with the customer copied in. Keep it identical to COMPANY_EMAIL in index.js.
+const COMPANY_EMAIL = 'triumphantumoren@gmail.com';
+const EMAIL_TIMEOUT_MS = 12000;
 
 function isCloudConfigured() {
   return (
@@ -189,15 +194,52 @@ function lockAdminPortal(errorMsg = '') {
   clearStoredSession();
   clearAdminDeleteKey(false);
 
-  // Wipe private orders and rendered admin markup from memory and DOM
+  // Wipe private orders, pending uploads, forms, KPIs, and rendered markup from memory and DOM
   liveDB = JSON.parse(JSON.stringify(DEFAULT_SEED_DB));
+  pendingProductDataUrl = '';
+  pendingGalleryDataUrl = '';
   lastAdminGalleryHTML = '';
   lastAdminCatalogHTML = '';
   lastAdminOrdersHTML = '';
+
   ['adminOrdersList', 'adminCatalogGrid', 'adminGalleryGrid'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = '';
   });
+
+  ['adminProductForm', 'adminGalleryForm'].forEach(id => {
+    document.getElementById(id)?.reset();
+  });
+  ['cmsBankInput', 'cmsAcctInput', 'cmsAcctHolderInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  ['cmsImagePreview', 'galImagePreview'].forEach(id => {
+    document.getElementById(id)?.removeAttribute('src');
+  });
+  ['cmsImagePreviewWrap', 'galImagePreviewWrap'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  const videoInfo = document.getElementById('galVideoFileInfo');
+  if (videoInfo) videoInfo.textContent = '';
+  setGalleryUploadStatus('');
+
+  const resetText = {
+    statTotalProducts: '0',
+    navCatalogCount: '0',
+    statTotalGallery: '0',
+    navGalleryCount: '0',
+    statTotalOrders: '0',
+    navOrderCount: '0',
+    statBankAcct: '—',
+    statBankName: 'Loading…'
+  };
+  Object.entries(resetText).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  });
+
   document.getElementById('adminReceiptLightbox')?.classList.remove('open');
   closeAdminMobileMenu();
 
@@ -226,7 +268,7 @@ function unlockAdminPortal() {
   loadFromCloudDB(false);
   if (adminPollTimer) clearInterval(adminPollTimer);
   adminPollTimer = setInterval(() => {
-    if (isAdminUnlocked) loadFromCloudDB(false);
+    if (isAdminUnlocked && !document.hidden) loadFromCloudDB(false);
   }, 10000);
 }
 
@@ -384,7 +426,10 @@ function escapeAttrArg(str) {
 function sanitizeUrl(url) {
   const s = String(url ?? '').trim();
   if (!s) return '';
-  if (/^\s*(javascript|vbscript|data:text\/html)/i.test(s)) return '';
+  if (/^\s*(javascript|vbscript):/i.test(s)) return '';
+  if (/^\s*data:/i.test(s) && !/^\s*data:image\/(png|jpe?g|gif|webp|avif);base64,/i.test(s)) {
+    return '';
+  }
   return s;
 }
 
@@ -413,8 +458,18 @@ function buildVideoSourceTag(videoSrc) {
   return `<source src="${escapeHTML(safeSrc)}"${typeAttr}>`;
 }
 
+function hashStringFNV1a(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0') + '-' + str.length;
+}
+
 function galleryItemSignature(item) {
-  return `${item?.title || ''}|${item?.category || ''}|${item?.videoSrc || ''}|${item?.img || ''}`;
+  const raw = `${item?.title || ''}|${item?.category || ''}|${item?.videoSrc || ''}|${item?.img || ''}`;
+  return hashStringFNV1a(raw);
 }
 
 function handleBrandLogoFallback(imgEl) {
@@ -818,7 +873,7 @@ function isValidImageSource(val) {
     trimmed.startsWith('https://') ||
     trimmed.startsWith('Media/') ||
     trimmed.startsWith('./') ||
-    trimmed.startsWith('data:image/')
+    /^data:image\/(png|jpe?g|gif|webp|avif);base64,/i.test(trimmed)
   );
 }
 
@@ -829,7 +884,7 @@ async function previewProductImage(input) {
     pendingProductDataUrl = '';
     const urlVal = document.getElementById('cmsImageUrl')?.value.trim() || '';
     if (isValidImageSource(urlVal) && img && wrap) {
-      img.src = urlVal;
+      img.src = sanitizeUrl(urlVal);
       wrap.style.display = 'flex';
     } else {
       if (img) img.removeAttribute('src');
@@ -837,8 +892,15 @@ async function previewProductImage(input) {
     }
     return;
   }
+  const file = input.files[0];
+  if (file.type && !file.type.startsWith('image/')) {
+    input.value = '';
+    pendingProductDataUrl = '';
+    showToast('Invalid File', 'Please select a JPG, PNG, or WebP image file.');
+    return;
+  }
   try {
-    pendingProductDataUrl = await compressImageFile(input.files[0]);
+    pendingProductDataUrl = await compressImageFile(file);
     if (img) img.src = pendingProductDataUrl;
     if (wrap) wrap.style.display = 'flex';
   } catch (_) {
@@ -852,9 +914,15 @@ async function previewProductImage(input) {
 function previewProductUrl(url) {
   const wrap = document.getElementById('cmsImagePreviewWrap');
   const img = document.getElementById('cmsImagePreview');
+  const trimmed = String(url || '').trim();
+  if (trimmed) {
+    pendingProductDataUrl = '';
+    const fileInput = document.getElementById('cmsImageFile');
+    if (fileInput) fileInput.value = '';
+  }
   if (!wrap || !img) return;
-  if (isValidImageSource(url)) {
-    img.src = sanitizeUrl(url);
+  if (isValidImageSource(trimmed)) {
+    img.src = sanitizeUrl(trimmed);
     wrap.style.display = 'flex';
   } else if (!pendingProductDataUrl) {
     img.removeAttribute('src');
@@ -869,7 +937,7 @@ async function previewGalleryImage(input) {
     pendingGalleryDataUrl = '';
     const urlVal = document.getElementById('galImageUrl')?.value.trim() || '';
     if (isValidImageSource(urlVal) && img && wrap) {
-      img.src = urlVal;
+      img.src = sanitizeUrl(urlVal);
       wrap.style.display = 'flex';
     } else {
       if (img) img.removeAttribute('src');
@@ -877,8 +945,15 @@ async function previewGalleryImage(input) {
     }
     return;
   }
+  const file = input.files[0];
+  if (file.type && !file.type.startsWith('image/')) {
+    input.value = '';
+    pendingGalleryDataUrl = '';
+    showToast('Invalid File', 'Please select a JPG, PNG, or WebP image file.');
+    return;
+  }
   try {
-    pendingGalleryDataUrl = await compressImageFile(input.files[0]);
+    pendingGalleryDataUrl = await compressImageFile(file);
     if (img) img.src = pendingGalleryDataUrl;
     if (wrap) wrap.style.display = 'flex';
     showToast('Gallery Photo Ready', 'Device photo compressed for upload.');
@@ -893,9 +968,15 @@ async function previewGalleryImage(input) {
 function previewGalleryUrl(url) {
   const wrap = document.getElementById('galImagePreviewWrap');
   const img = document.getElementById('galImagePreview');
+  const trimmed = String(url || '').trim();
+  if (trimmed) {
+    pendingGalleryDataUrl = '';
+    const fileInput = document.getElementById('galImageFile');
+    if (fileInput) fileInput.value = '';
+  }
   if (!wrap || !img) return;
-  if (isValidImageSource(url)) {
-    img.src = sanitizeUrl(url);
+  if (isValidImageSource(trimmed)) {
+    img.src = sanitizeUrl(trimmed);
     wrap.style.display = 'flex';
   } else if (!pendingGalleryDataUrl) {
     img.removeAttribute('src');
@@ -913,8 +994,9 @@ async function handleAddCMSProduct(e) {
   }
   try {
     const name = document.getElementById('cmsName').value.trim();
-    const price = Number(document.getElementById('cmsPrice').value);
-    if (!Number.isFinite(price) || price < 0) {
+    const rawPrice = document.getElementById('cmsPrice').value.trim();
+    const price = Number(rawPrice);
+    if (rawPrice === '' || !Number.isFinite(price) || price < 0) {
       showToast('Invalid Price', 'Please enter a valid non-negative price in Naira.');
       return;
     }
@@ -941,8 +1023,13 @@ async function handleAddCMSProduct(e) {
 
     const saved = await mutateAndSaveCloudDB(db => {
       let newId = prefix + Math.floor(1000 + Math.random() * 9000);
-      while (db.catalogProducts.some(p => p.id === newId)) {
+      let attempts = 0;
+      while (db.catalogProducts.some(p => p.id === newId) && attempts < 20) {
         newId = prefix + Math.floor(1000 + Math.random() * 9000);
+        attempts += 1;
+      }
+      if (db.catalogProducts.some(p => p.id === newId)) {
+        newId = prefix + Date.now();
       }
       db.catalogProducts.unshift({
         id: newId,
@@ -1141,13 +1228,19 @@ async function handleAddGalleryItem(e) {
     const title = document.getElementById('galTitle').value.trim();
     const category = document.getElementById('galCategory').value;
     const urlInput = document.getElementById('galImageUrl').value.trim();
-    let videoInput = sanitizeUrl(document.getElementById('galVideoUrl')?.value.trim() || '');
+    const rawVideoUrl = document.getElementById('galVideoUrl')?.value.trim() || '';
+    let videoInput = sanitizeUrl(rawVideoUrl);
     const videoFile = document.getElementById('galVideoFile')?.files?.[0] || null;
     let posterFromVideo = '';
     let conversionPending = false;
 
     if (urlInput && !isValidImageSource(urlInput) && !pendingGalleryDataUrl) {
       showToast('Invalid Image URL', 'Use a Media/ path or an https:// image link.');
+      return;
+    }
+
+    if (rawVideoUrl && !videoInput && !videoFile) {
+      showToast('Invalid Video URL', 'Use a Media/ path or an https:// video link.');
       return;
     }
 
@@ -1458,8 +1551,18 @@ async function deleteGalleryItem(idx, expectedSig = '') {
 
   if (current) {
     const hasCloudVideo = Boolean(getCloudinaryPublicIdFromUrl(current.videoSrc));
+    let hasKey = false;
+    try {
+      hasKey = Boolean(
+        sessionStorage.getItem(ADMIN_DELETE_KEY_STORAGE) ||
+        document.getElementById('adminDeleteKeyInput')?.value.trim()
+      );
+    } catch (_) {}
+
     const message = hasCloudVideo
-      ? `Delete "${current.title || 'this item'}"?\n\nThe video file will also be permanently deleted from Cloudinary. This cannot be undone.`
+      ? (hasKey
+          ? `Delete "${current.title || 'this item'}"?\n\nThe video file will also be permanently deleted from Cloudinary. This cannot be undone.`
+          : `Delete "${current.title || 'this item'}" from the gallery?\n\nNote: No Cloudinary delete passphrase is saved in the Security card, so the video file will remain in Cloudinary unless you cancel and enter it first.`)
       : `Delete "${current.title || 'this item'}" from the gallery?`;
     if (!window.confirm(message)) return;
   }
@@ -1641,7 +1744,7 @@ function renderAdminOrders(filter = currentOrderFilter) {
     const safeReceipt = sanitizeUrl(entry.receiptImg);
     const styleRefs = Array.isArray(entry.styleRefs) ? entry.styleRefs.map(sanitizeUrl).filter(Boolean) : [];
     const statusBadge = isVerified
-      ? `<span class="filter-pill" style="background:var(--emerald); color:#fff; border-color:var(--emerald); padding:0.25rem 0.7rem; font-size:0.6rem;">&#10003; PAID &amp; VERIFIED</span>`
+      ? `<span class="filter-pill" style="background:#1F5E4B; color:#FFFFFF; border-color:#1F5E4B; padding:0.25rem 0.7rem; font-size:0.6rem;">&#10003; PAID &amp; VERIFIED</span>`
       : `<span class="filter-pill" style="background:var(--accent-blush); color:var(--accent-text); border-color:var(--accent-terracotta); padding:0.25rem 0.7rem; font-size:0.6rem;">&#9679; ${escapeHTML(entry.status || 'PENDING VERIFICATION')}</span>`;
 
     return `
@@ -1689,14 +1792,14 @@ function renderAdminOrders(filter = currentOrderFilter) {
             style="flex:1; padding:0.65rem 0.85rem; font-size:0.62rem;"
             onclick="toggleVerifyOrder(${idx}, '${safeEntryId}')"
           >
-            ${isVerified ? 'Mark as Pending' : '&#10003; Mark Paid & Verified'}
+            ${isVerified ? 'Mark as Pending' : (canEmailPaymentConfirmation(entry) ? '&#10003; Accept Order &amp; Notify Customer' : '&#10003; Mark Paid & Verified')}
           </button>
 
           ${entry.customerPhone ? `
             <button
               type="button"
               class="btn"
-              style="flex:1; background:var(--emerald); color:#fff; padding:0.65rem 0.85rem; font-size:0.62rem;"
+              style="flex:1; background:#1F5E4B; color:#FFFFFF; border:1px solid #1F5E4B; padding:0.65rem 0.85rem; font-size:0.62rem;"
               onclick="sendWhatsAppReceiptConfirmation(${idx}, '${safeEntryId}')"
             >
               Confirm on WhatsApp &nearr;
@@ -1721,11 +1824,90 @@ function renderAdminOrders(filter = currentOrderFilter) {
   container.innerHTML = ordersHTML;
 }
 
+// Supabase answers "success" even when row-level security blocks a change and nothing was touched.
+// Returns how many rows were really changed (-1 = could not tell, treated as success).
+async function countAffectedRows(res) {
+  try {
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows.length : -1;
+  } catch (_) {
+    return -1;
+  }
+}
+
 function findOrderIndex(list, idx, entryId) {
   if (entryId) {
     return list.findIndex(o => o.id === entryId);
   }
   return idx >= 0 && idx < list.length ? idx : -1;
+}
+
+// ---- Customer email when an order is verified -------------------------------------------
+const paymentEmailSentIds = new Set();
+
+function isValidEmailAddress(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+}
+
+// Only real paid orders (with a reference and a total) get a "payment confirmed" email,
+// never newsletter sign-ups, enquiries or bespoke briefs.
+function canEmailPaymentConfirmation(item) {
+  return Boolean(item && isValidEmailAddress(item.customerEmail) && item.orderRef && item.totalAmount);
+}
+
+async function sendPaymentConfirmedEmail(item) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), EMAIL_TIMEOUT_MS);
+  try {
+    const itemsLine = String(item.summary || '')
+      .split('\n')
+      .find(line => line.startsWith('Items:'));
+    const fields = {
+      _subject: `Payment Confirmed — Order ${item.orderRef} — Triumphant Umoren Ltd`,
+      _template: 'table',
+      _captcha: 'false',
+      _replyto: COMPANY_EMAIL,
+      _cc: String(item.customerEmail).trim(),
+      Order_Reference: item.orderRef,
+      Order_Status: 'PAYMENT CONFIRMED',
+      Customer_Name: item.customerName || 'Valued Client',
+      Customer_Email: String(item.customerEmail).trim(),
+      Total_Paid: item.totalAmount,
+      Message:
+        `Hello ${item.customerName || 'Valued Client'}, we have received and verified your bank transfer for ` +
+        `Order ${item.orderRef} (${item.totalAmount}). Your pieces are now being prepared at our atelier for ` +
+        `dispatch, and we will share your delivery details shortly. Thank you for choosing Triumphant Umoren Ltd.`
+    };
+    if (itemsLine) fields.Items_Ordered = itemsLine.replace(/^Items:\s*/, '');
+
+    const res = await fetch(`https://formsubmit.co/ajax/${COMPANY_EMAIL}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(fields),
+      signal: controller.signal
+    });
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => null);
+    return Boolean(data && (data.success === true || String(data.success).toLowerCase() === 'true'));
+  } catch (err) {
+    console.warn('Payment confirmation email could not be sent:', err);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function notifyCustomerPaymentConfirmed(item) {
+  const sent = await sendPaymentConfirmedEmail(item);
+  if (sent) {
+    paymentEmailSentIds.add(item.id);
+    showToast('Customer Emailed', `Payment confirmation sent to ${item.customerEmail}.`);
+  } else {
+    showToast(
+      'Email Not Sent',
+      `The order is verified, but the email to ${item.customerEmail} could not be sent. Use "Confirm on WhatsApp" instead.`
+    );
+  }
 }
 
 async function toggleVerifyOrder(idx, entryId = '') {
@@ -1739,19 +1921,33 @@ async function toggleVerifyOrder(idx, entryId = '') {
 
   try {
     const res = await authedFetch(
-      `${SUPABASE_URL}/rest/v1/tu_orders?id=eq.${encodeURIComponent(item.id)}`,
+      `${SUPABASE_URL}/rest/v1/tu_orders?id=eq.${encodeURIComponent(item.id)}&select=id`,
       {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Prefer: 'return=minimal'
+          Prefer: 'return=representation'
         },
         body: JSON.stringify({ status: newStatus })
       }
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if ((await countAffectedRows(res)) === 0) {
+      throw new Error('Supabase blocked this change. Check the tu_orders update policy for admins');
+    }
     item.status = newStatus;
     refreshAdminUI();
+
+    if (newStatus === 'Paid & Verified' && canEmailPaymentConfirmation(item)) {
+      const alreadyEmailed = paymentEmailSentIds.has(item.id);
+      const sendIt = !alreadyEmailed ||
+        window.confirm(`A payment confirmation was already emailed to ${item.customerEmail} in this session. Send it again?`);
+      if (sendIt) {
+        showToast('Order Verified', `Marked as "Paid & Verified". Emailing ${item.customerEmail}...`);
+        notifyCustomerPaymentConfirmed(item); // runs in the background
+        return;
+      }
+    }
     showToast('Order Status Updated', `Marked as "${newStatus}".`);
   } catch (err) {
     if (isAdminUnlocked) showToast('Update Failed', `Could not update order (${err.message}).`);
@@ -1764,6 +1960,10 @@ function sendWhatsAppReceiptConfirmation(idx, entryId = '') {
   if (!item || !item.customerPhone) return;
 
   let cleanPhone = String(item.customerPhone).replace(/\D/g, '');
+  if (cleanPhone.length < 7) {
+    showToast('Invalid Phone Number', 'This entry does not have a valid WhatsApp phone number.');
+    return;
+  }
   if (cleanPhone.startsWith('0')) {
     cleanPhone = '234' + cleanPhone.slice(1);
   }
@@ -1790,10 +1990,13 @@ async function deleteSingleOrder(idx, entryId = '') {
 
   try {
     const res = await authedFetch(
-      `${SUPABASE_URL}/rest/v1/tu_orders?id=eq.${encodeURIComponent(existing.id)}`,
-      { method: 'DELETE' }
+      `${SUPABASE_URL}/rest/v1/tu_orders?id=eq.${encodeURIComponent(existing.id)}&select=id`,
+      { method: 'DELETE', headers: { Prefer: 'return=representation' } }
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if ((await countAffectedRows(res)) === 0) {
+      throw new Error('Supabase blocked this delete. Check the tu_orders delete policy for admins');
+    }
     liveDB.ordersAndLeads = liveDB.ordersAndLeads.filter(o => o.id !== existing.id);
     refreshAdminUI();
     showToast('Entry Removed', 'Order log removed from database.');
@@ -1835,6 +2038,10 @@ function openReceiptModal(idx, entryId = '') {
 }
 
 async function clearAllOrders() {
+  if (!liveDB.ordersAndLeads || liveDB.ordersAndLeads.length === 0) {
+    showToast('Already Empty', 'There are no order logs to clear.');
+    return;
+  }
   if (!window.confirm('Clear ALL incoming order logs and uploaded receipts? This cannot be undone.')) return;
   try {
     const res = await authedFetch(
@@ -1872,9 +2079,9 @@ function refreshAdminUI() {
   const bankInput = document.getElementById('cmsBankInput');
   const acctInput = document.getElementById('cmsAcctInput');
   const holderInput = document.getElementById('cmsAcctHolderInput');
-  if (bankInput && activeEl !== bankInput && bank.bankName) bankInput.value = bank.bankName;
-  if (acctInput && activeEl !== acctInput && bank.accountNumber) acctInput.value = bank.accountNumber;
-  if (holderInput && activeEl !== holderInput && bank.accountName) holderInput.value = bank.accountName;
+  if (bankInput && activeEl !== bankInput) bankInput.value = bank.bankName || '';
+  if (acctInput && activeEl !== acctInput) acctInput.value = bank.accountNumber || '';
+  if (holderInput && activeEl !== holderInput) holderInput.value = bank.accountName || '';
 
   renderAdminCatalog(currentAdminFilter);
   renderAdminGallery(currentGalleryFilter);
@@ -1887,8 +2094,10 @@ function exportDatabaseJSON() {
   const a = document.createElement('a');
   a.href = url;
   a.download = 'triumphant-umoren-db.json';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('Database Exported', 'Downloaded triumphant-umoren-db.json');
 }
 
@@ -1902,7 +2111,10 @@ async function resetDatabaseToDefaults() {
   }, 'Reset Catalog & Gallery to Defaults');
 
   if (saved) {
-    showToast('Catalog & Gallery Reset', 'Restored all 7 catalog pieces and 9 gallery items. Bank details & orders preserved.');
+    showToast(
+      'Catalog & Gallery Reset',
+      `Restored ${defaultCatalogProducts.length} catalog pieces and ${defaultGalleryItems.length} gallery items. Bank details & orders preserved.`
+    );
   }
 }
 
@@ -1922,14 +2134,20 @@ function closeAdminMobileMenu() {
   document.getElementById('adminMobileDrawer')?.classList.remove('open');
 }
 
+// Light mode is the default on every visit. Dark mode only switches on when the visitor
+// clicks the theme button, and is remembered for this browser tab only (never for future visits).
+function saveThemeChoice(mode) {
+  try { sessionStorage.setItem(THEME_STORAGE_KEY, mode); } catch (_) {}
+}
+
 function toggleAdminTheme() {
   const root = document.documentElement;
   if (root.getAttribute('data-theme') === 'dark') {
     root.removeAttribute('data-theme');
-    safeSetLocalStorage(THEME_STORAGE_KEY, 'light');
+    saveThemeChoice('light');
   } else {
     root.setAttribute('data-theme', 'dark');
-    safeSetLocalStorage(THEME_STORAGE_KEY, 'dark');
+    saveThemeChoice('dark');
   }
 }
 
@@ -1953,6 +2171,10 @@ document.addEventListener('keydown', e => {
   closeAdminMobileMenu();
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && isAdminUnlocked) loadFromCloudDB(false);
+});
+
 if (syncChannel) {
   syncChannel.onmessage = event => {
     if (isAdminUnlocked && event.data && (event.data.type === 'DB_UPDATED' || event.data.type === 'NEW_ORDER_LOGGED')) {
@@ -1962,14 +2184,7 @@ if (syncChannel) {
 }
 
 window.addEventListener('storage', e => {
-  if (e.key === THEME_STORAGE_KEY) {
-    if (e.newValue === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-    }
-  }
-  if (isAdminUnlocked && e.key === STOREFRONT_CACHE_KEY && e.newValue) {
+  if (isAdminUnlocked && !isSavingDB && e.key === STOREFRONT_CACHE_KEY && e.newValue) {
     try {
       const publicState = normalizePublicState(JSON.parse(e.newValue));
       liveDB = { ...publicState, ordersAndLeads: liveDB.ordersAndLeads };
@@ -1979,7 +2194,11 @@ window.addEventListener('storage', e => {
 });
 
 window.addEventListener('DOMContentLoaded', () => {
-  if (localStorage.getItem(THEME_STORAGE_KEY) === 'dark') {
+  // Forget any "dark" choice saved by earlier versions of this site, then start in light mode.
+  try { localStorage.removeItem(THEME_STORAGE_KEY); } catch (_) {}
+  let savedTheme = '';
+  try { savedTheme = sessionStorage.getItem(THEME_STORAGE_KEY) || ''; } catch (_) {}
+  if (savedTheme === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
   initAdminAuth();

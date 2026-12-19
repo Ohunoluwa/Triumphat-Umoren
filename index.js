@@ -5,11 +5,11 @@
    ========================================================================== */
 
 const SUPABASE_URL = 'https://dvdjxyampgfkbbbryhdb.supabase.co';
-// Note: Legacy anon JWT keys deprecate in early 2027. Swap this for your
-// sb_publishable_... key from Supabase Settings -> API Keys when ready.
+// Note: Legacy anon JWT keys are being deprecated by Supabase in early 2027.
+// Swap this for your sb_publishable_... key from Settings -> API Keys when ready.
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2ZGp4eWFtcGdma2JiYnJ5aGRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDgwMjIsImV4cCI6MjExMDIyNDAyMn0.aXio7ZJRvkJqPX6Gm8iwxEY_-foiZG4EGU11RpuCgu0';
 const COMPANY_WHATSAPP_NUMBER = '2348142282502';
-const COMPANY_EMAIL = 'concierge@triumphantumoren.com';
+const COMPANY_EMAIL = 'triumphantumoren@gmail.com';
 const DB_STORAGE_KEY = 'TU_SHARED_DB_V1';
 const STOREFRONT_CACHE_KEY = 'TU_STOREFRONT_CACHE_V1';
 const THEME_STORAGE_KEY = 'TU_THEME_PREF';
@@ -26,6 +26,7 @@ function isCloudConfigured() {
 
 function getSupabaseHeaders(extra = {}) {
   const headers = { apikey: SUPABASE_ANON_KEY, ...extra };
+  // Legacy JWT anon keys still use Authorization: Bearer; sb_publishable_ keys use apikey only.
   if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
     headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
   }
@@ -54,7 +55,10 @@ function escapeAttrArg(str) {
 function sanitizeUrl(url) {
   const s = String(url ?? '').trim();
   if (!s) return '';
-  if (/^\s*(javascript|vbscript|data:text\/html)/i.test(s)) return '';
+  if (/^\s*(javascript|vbscript):/i.test(s)) return '';
+  if (/^\s*data:/i.test(s) && !/^\s*data:image\/(png|jpe?g|gif|webp|avif);base64,/i.test(s)) {
+    return '';
+  }
   return s;
 }
 
@@ -75,7 +79,7 @@ function buildVideoSourceTag(videoSrc) {
   return `<source src="${escapeHTML(safeSrc)}"${typeAttr}>`;
 }
 
-// UNIFIED BRAND LOGO FALLBACK (starts at Media/Logo.jpg -> Media/Logo.png -> Media/logo.png -> SVG)
+// UNIFIED BRAND LOGO FALLBACK (Media/Logo.jpg -> Media/Logo.png -> Media/logo.png -> SVG)
 function handleBrandLogoFallback(imgEl) {
   if (!imgEl) return;
   const step = Number(imgEl.dataset.fallbackStep || 0);
@@ -92,8 +96,14 @@ function handleBrandLogoFallback(imgEl) {
   }
 }
 
-// AUTOMATED EMAIL DISPATCH (returns true only when FormSubmit confirms HTTP 2xx)
+// AUTOMATED EMAIL DISPATCH (verifies both HTTP status and FormSubmit JSON success flag)
+// The confirmation email goes through a free third-party service that can be slow, so it is
+// sent in the background and given up on after this many milliseconds.
+const EMAIL_TIMEOUT_MS = 12000;
+
 async function sendWebsiteEmailNotification(subject, payloadFields, replyToEmail = '') {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), EMAIL_TIMEOUT_MS);
   try {
     const bodyData = {
       _subject: subject,
@@ -111,16 +121,25 @@ async function sendWebsiteEmailNotification(subject, payloadFields, replyToEmail
         'Content-Type': 'application/json',
         Accept: 'application/json'
       },
-      body: JSON.stringify(bodyData)
+      body: JSON.stringify(bodyData),
+      signal: controller.signal
     });
     if (!res.ok) {
       console.warn('Email notification failed with HTTP status:', res.status);
+      return false;
+    }
+    const data = await res.json().catch(() => null);
+    const ok = Boolean(data && (data.success === true || String(data.success).toLowerCase() === 'true'));
+    if (!ok) {
+      console.warn('FormSubmit rejected notification:', data?.message || data);
       return false;
     }
     return true;
   } catch (err) {
     console.warn('Email notification could not be sent:', err);
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -171,6 +190,70 @@ const heroSlides = [
   }
 ];
 let currentSlideIdx = 0;
+
+// QUICK SEARCH SITE DIRECTORY SHORTCUTS
+const quickSearchDirectory = [
+  {
+    title: 'Corporate Wear, Blazers & Executive Suits',
+    tag: 'Services',
+    keywords: 'blazers suits corporate trousers skirts shirts pants suit skirt suit bespoke executive tailoring',
+    action: "navigateTo('services')"
+  },
+  {
+    title: 'Occasion & Bridal Couture Commissions',
+    tag: 'Bespoke',
+    keywords: 'wedding bridal dinner gala reception custom order onboarding bespoke measurement',
+    action: "openBookingTab('bespoke')"
+  },
+  {
+    title: '1-on-1 Fashion Consultation & Institutional Tutoring',
+    tag: 'Consultation',
+    keywords: 'consultation wardrobe styling tutoring partner academy tinifa',
+    action: "openBookingTab('consultation')"
+  },
+  {
+    title: 'Beginners Course (In-Person — 8 Miles, Calabar)',
+    tag: 'Academy',
+    keywords: 'beginners course fashion academy syllabus sewing machines measurement fabrics darts dressmaking training',
+    action: "navigateTo('academy'); prefillAcademyCourse('Beginners Course (In-Person Cohort — Calabar)')"
+  },
+  {
+    title: 'Intermediate Course (Pattern Drafting & Blazers)',
+    tag: 'Academy',
+    keywords: 'intermediate course pattern drafting bodice sleeve pant block blazers alterations embellishment',
+    action: "navigateTo('academy'); prefillAcademyCourse('Intermediate Course (In-Person Cohort — Calabar)')"
+  },
+  {
+    title: 'Virtual Training (2027) & Advanced Course Waitlist',
+    tag: 'Academy',
+    keywords: 'virtual online 2027 advanced course waitlist academy',
+    action: "navigateTo('academy'); prefillAcademyCourse('2027 Virtual Training Waitlist')"
+  },
+  {
+    title: 'Academy FAQs (Location, Refunds, Materials, Policies)',
+    tag: 'FAQs',
+    keywords: 'faq faqs questions refund policy sewing machine pregnant weekend part-time batch enrolment 8 miles calabar',
+    action: "navigateTo('academy'); setTimeout(() => document.querySelector('.faq-list')?.scrollIntoView({ behavior: 'smooth' }), 80)"
+  },
+  {
+    title: 'Meet the President & Bezaleel Creative Community',
+    tag: 'The House',
+    keywords: 'president triumphant umoren bezaleel creative community founder unical dentistry tinifa story about',
+    action: "navigateTo('president')"
+  },
+  {
+    title: 'House Lookbook, Atelier & Academy Gallery',
+    tag: 'Gallery',
+    keywords: 'gallery photos videos reels lookbook academy showcase',
+    action: "navigateTo('gallery')"
+  },
+  {
+    title: 'Contact & Atelier Desk (Calabar / WhatsApp)',
+    tag: 'Contact',
+    keywords: 'contact email phone whatsapp address location calabar cross river',
+    action: "navigateTo('contact')"
+  }
+];
 
 // DEFAULT CATALOG & GALLERY
 const defaultCatalogProducts = [
@@ -315,6 +398,18 @@ let lastGalleryHTML = '';
 let lastBagHTML = '';
 
 function setBankUnavailableState(message) {
+  liveBankDetails = null;
+  const resetMap = {
+    '#bankNameText': 'Not configured',
+    '#bankAcctText': '—',
+    '#bankHolderText': 'Not configured'
+  };
+  Object.entries(resetMap).forEach(([selector, value]) => {
+    document.querySelectorAll(selector).forEach(el => {
+      if (el.textContent !== value) el.textContent = value;
+    });
+  });
+
   const noteEl = document.getElementById('bankStatusNote');
   const copyBtn = document.getElementById('copyBankAcctBtn');
   if (copyBtn) copyBtn.disabled = true;
@@ -325,10 +420,9 @@ function setBankUnavailableState(message) {
 }
 
 function applyBankDetails(bankDetails) {
-  if (!bankDetails) return;
-  const bankName = String(bankDetails.bankName || '').trim();
-  const accountNumber = String(bankDetails.accountNumber || '').trim();
-  const accountName = String(bankDetails.accountName || '').trim();
+  const bankName = String(bankDetails?.bankName || '').trim();
+  const accountNumber = String(bankDetails?.accountNumber || '').trim();
+  const accountName = String(bankDetails?.accountName || '').trim();
   if (!bankName || !accountNumber || !accountName) {
     setBankUnavailableState('Corporate bank details are not configured yet. Please message us on WhatsApp before transferring.');
     return;
@@ -382,7 +476,7 @@ function applyDatabasePayload(db) {
     });
   }
 
-  if (db.bankDetails) {
+  if (db.bankDetails !== undefined) {
     applyBankDetails(db.bankDetails);
   }
 
@@ -402,11 +496,10 @@ function saveSlimStorefrontCache(payload) {
   }));
 }
 
-// Storefront sync: cheap "has anything changed?" check first, then download ONLY the
-// catalogue, gallery and bank details (never customer orders or receipts).
+// Storefront sync: cheap timestamp check first, then download ONLY catalogue, gallery & bank details.
 let lastStorefrontStamp = '';
 let storefrontPollsSinceFullFetch = 0;
-const STOREFRONT_FORCE_REFRESH_EVERY = 8; // polls (~64s) even if the timestamp looks unchanged
+const STOREFRONT_FORCE_REFRESH_EVERY = 8; // polls (~64s) even if timestamp looks unchanged
 
 async function fetchStorefrontPayloadSlim() {
   const base = `${SUPABASE_URL}/rest/v1/tu_store_state?id=eq.1`;
@@ -420,7 +513,7 @@ async function fetchStorefrontPayloadSlim() {
     if (slimRes.ok) {
       const rows = await slimRes.json();
       const row = rows && rows[0];
-      if (row && (Array.isArray(row.catalogProducts) || Array.isArray(row.galleryItems) || row.bankDetails)) {
+      if (row && (Array.isArray(row.catalogProducts) || Array.isArray(row.galleryItems) || row.bankDetails !== undefined)) {
         return {
           stamp: row.updated_at || '',
           payload: {
@@ -433,7 +526,7 @@ async function fetchStorefrontPayloadSlim() {
     }
   } catch (_) {}
 
-  // 2) Fallback: full-row request if the slim projection is unavailable
+  // 2) Fallback: full-row request if slim projection is unavailable
   const res = await fetch(`${base}&select=payload`, {
     headers: getSupabaseHeaders(),
     cache: 'no-store'
@@ -463,7 +556,7 @@ async function storefrontDataLooksUnchanged() {
   }
 }
 
-async function syncFromSharedDatabase() {
+async function syncFromSharedDatabase(force = false) {
   if (!hasAppliedInitialCache || !isCloudConfigured()) {
     const cachedRaw = localStorage.getItem(STOREFRONT_CACHE_KEY) || localStorage.getItem(DB_STORAGE_KEY);
     if (cachedRaw) {
@@ -481,7 +574,7 @@ async function syncFromSharedDatabase() {
     return;
   }
   try {
-    if (await storefrontDataLooksUnchanged()) {
+    if (!force && await storefrontDataLooksUnchanged()) {
       storefrontPollsSinceFullFetch += 1;
       return;
     }
@@ -730,16 +823,22 @@ document.addEventListener('keydown', (e) => {
   toggleSearchOverlay(false);
 });
 
+// Light mode is the default on every visit. Dark mode only switches on when the visitor
+// clicks the theme button, and is remembered for this browser tab only (never for future visits).
+function saveThemeChoice(mode) {
+  try { sessionStorage.setItem(THEME_STORAGE_KEY, mode); } catch (_) {}
+}
+
 function toggleSiteTheme() {
   const root = document.documentElement;
   const isDark = root.getAttribute('data-theme') === 'dark';
   if (isDark) {
     root.removeAttribute('data-theme');
-    safeSetLocalStorage(THEME_STORAGE_KEY, 'light');
+    saveThemeChoice('light');
     showToast('Editorial Light Mode', 'Switched to Warm Alabaster & Gold palette.');
   } else {
     root.setAttribute('data-theme', 'dark');
-    safeSetLocalStorage(THEME_STORAGE_KEY, 'dark');
+    saveThemeChoice('dark');
     showToast('Editorial Dark Mode', 'Switched to Smoked Espresso & Gold palette.');
   }
 }
@@ -767,20 +866,40 @@ function handleQuickSearch(query) {
     resultsEl.innerHTML = `<span>Try searching: <em>Sovereign Pants Set</em>, <em>Blazers</em>, <em>Beginners Course</em>, or <em>Bezaleel</em>.</span>`;
     return;
   }
+
   const matchedProducts = catalogProducts.filter(p =>
     String(p?.name || '').toLowerCase().includes(q) ||
-    String(p?.details || '').toLowerCase().includes(q)
+    String(p?.details || '').toLowerCase().includes(q) ||
+    String(p?.category || '').toLowerCase().includes(q) ||
+    (Array.isArray(p?.colors) && p.colors.some(c => String(c).toLowerCase().includes(q)))
   );
-  if (matchedProducts.length === 0) {
-    resultsEl.innerHTML = `<span>No exact catalog matches for "${escapeHTML(query)}". <button type="button" class="btn-text" style="color:var(--accent-text); border-color:var(--accent-terracotta); margin-left:0.5rem;" onclick="toggleSearchOverlay(false); openBookingTab('bespoke')">Request Custom Bespoke &rarr;</button></span>`;
+
+  const matchedPages = quickSearchDirectory.filter(item =>
+    item.title.toLowerCase().includes(q) ||
+    item.tag.toLowerCase().includes(q) ||
+    item.keywords.includes(q)
+  );
+
+  if (matchedProducts.length === 0 && matchedPages.length === 0) {
+    resultsEl.innerHTML = `<span>No exact matches for "${escapeHTML(query)}". <button type="button" class="btn-text" style="color:var(--accent-text); border-color:var(--accent-terracotta); margin-left:0.5rem;" onclick="toggleSearchOverlay(false); openBookingTab('bespoke')">Request Custom Bespoke &rarr;</button></span>`;
     return;
   }
-  resultsEl.innerHTML = matchedProducts.map(p => `
+
+  const productRows = matchedProducts.map(p => `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.45rem 0; border-bottom:1px solid var(--hairline);">
       <span>${escapeHTML(p.name)} &mdash; <strong style="color:var(--accent-text);">${formatNaira(p.price)}</strong></span>
       <button type="button" class="filter-pill" style="padding:0.25rem 0.7rem; font-size:0.65rem;" onclick="toggleSearchOverlay(false); openProductModal('${escapeAttrArg(p.id)}')">View</button>
     </div>
-  `).join('');
+  `);
+
+  const pageRows = matchedPages.map(item => `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.45rem 0; border-bottom:1px solid var(--hairline);">
+      <span><strong style="color:var(--accent-text); font-size:0.72rem; text-transform:uppercase; margin-right:0.4rem;">${escapeHTML(item.tag)}</strong>${escapeHTML(item.title)}</span>
+      <button type="button" class="filter-pill" style="padding:0.25rem 0.7rem; font-size:0.65rem;" onclick="toggleSearchOverlay(false); ${item.action}">Go &rarr;</button>
+    </div>
+  `);
+
+  resultsEl.innerHTML = [...productRows, ...pageRows].join('');
 }
 
 function handleWishlistClick() {
@@ -809,13 +928,23 @@ function syncHeroSlideVideo(slide, autoPlay = false) {
   if (fallbackText) {
     fallbackText.innerHTML = `Add your video file as <strong>${escapeHTML(slide.videoSrc)}</strong> (or update <code>videoSrc</code> in <code>heroSlides</code> inside <code>index.js</code>).`;
   }
-  if (video) {
-    video.pause();
-    video.style.display = 'block';
-    if (fallback) fallback.style.display = 'none';
-    video.src = sanitizeUrl(slide.videoSrc);
+  if (!video) return;
+  video.pause();
+  video.style.display = 'block';
+  if (fallback) fallback.style.display = 'none';
+  if (autoPlay) {
+    const safeSrc = sanitizeUrl(slide.videoSrc);
+    if (safeSrc) {
+      video.src = safeSrc;
+      video.load();
+      video.play().catch(() => {});
+    } else {
+      handleHeroVideoError();
+    }
+  } else {
+    // Release unused src when reel overlay is closed so slides don't prefetch large MP4s
+    video.removeAttribute('src');
     video.load();
-    if (autoPlay) video.play().catch(() => {});
   }
 }
 
@@ -856,16 +985,11 @@ function stepHeroSlide(dir) {
 function toggleHeroVideo() {
   const box = document.getElementById('heroVideoBox');
   const btn = document.getElementById('heroVideoToggleBtn');
-  const video = document.getElementById('heroReelVideo');
   if (!box || !btn) return;
   const isOpening = !box.classList.contains('active');
   box.classList.toggle('active', isOpening);
   btn.innerHTML = isOpening ? '&times; Show Editorial Still' : '&#9654; Watch Lookbook Reel';
-  if (isOpening) {
-    syncHeroSlideVideo(heroSlides[currentSlideIdx], true);
-  } else if (video) {
-    video.pause();
-  }
+  syncHeroSlideVideo(heroSlides[currentSlideIdx], isOpening);
 }
 
 function notifyWaitlist(id) {
@@ -1095,13 +1219,18 @@ function toggleBagDrawer(open) {
 function copyBankAccount() {
   const acctEl = document.getElementById('bankAcctText');
   const acct = acctEl ? acctEl.textContent.trim() : '';
-  if (!acct || acct === '—' || acct.toLowerCase().includes('loading')) {
-    showToast('Bank Details Loading', 'Please wait for live bank details to load before copying.');
+  const lower = acct.toLowerCase();
+  if (!acct || acct === '—' || lower.includes('loading') || lower.includes('not configured')) {
+    showToast('Bank Details Unavailable', 'Please wait for live bank details to load before copying.');
     return;
   }
-  navigator.clipboard?.writeText(acct)
-    .then(() => showToast('Account Number Copied', `Copied ${acct} to clipboard.`))
-    .catch(() => showToast('Copy Account Manually', `Account number: ${acct}`));
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(acct)
+      .then(() => showToast('Account Number Copied', `Copied ${acct} to clipboard.`))
+      .catch(() => showToast('Copy Account Manually', `Account number: ${acct}`));
+  } else {
+    showToast('Copy Account Manually', `Account number: ${acct}`);
+  }
 }
 
 function triggerWhatsApp(msg) {
@@ -1123,7 +1252,7 @@ async function confirmBankTransferOrder(e) {
   const submitBtn = document.getElementById('chkSubmitBtn');
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Confirming Order...';
+    submitBtn.textContent = 'Placing Order...';
   }
   try {
     const name = document.getElementById('chkName').value.trim();
@@ -1160,11 +1289,12 @@ async function confirmBankTransferOrder(e) {
       return;
     }
 
-    const emailSent = await sendWebsiteEmailNotification(
-      `Order Confirmation ${currentRef} — Triumphant Umoren Ltd`,
+    // Start the email in the background; the customer does not have to wait for it
+    const emailPromise = sendWebsiteEmailNotification(
+      `New Order ${currentRef} Received — ${name} (${loggedTotal})`,
       {
         Order_Reference: currentRef,
-        Order_Status: 'CONFIRMED ON WEBSITE',
+        Order_Status: 'RECEIVED — PAYMENT PENDING VERIFICATION',
         Customer_Name: name,
         Customer_Email: email,
         Customer_Phone: phone,
@@ -1172,25 +1302,24 @@ async function confirmBankTransferOrder(e) {
         Total_Paid: loggedTotal,
         Transfer_Sender: sender,
         Delivery_Address: addr,
-        Message: `Thank you for shopping with Triumphant Umoren Ltd. Your Ready-to-Wear order (${currentRef}) has been received and confirmed on our website.`
+        Transfer_Receipt: 'Uploaded (view it in the admin portal)',
+        Message: `Thank you for shopping with Triumphant Umoren Ltd. We have received your Ready-to-Wear order (${currentRef}) and your transfer receipt. Once our team has verified your payment you will receive a second email confirming it.`
       },
       email
     );
 
-    const emailNote = emailSent
-      ? `A confirmation email has been sent to <strong>${escapeHTML(email)}</strong>.`
-      : `Please print or screenshot your reference code below for your records.`;
+    const emailNote = `<span id="rtwEmailNote">Sending an order summary to <strong>${escapeHTML(email)}</strong>...</span>`;
 
     const confirmedBox = document.getElementById('rtwOrderConfirmedBox');
     if (confirmedBox) {
       confirmedBox.innerHTML = `
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
-          <span class="eyebrow" style="color:var(--emerald);">&#10003; READY-TO-WEAR ORDER CONFIRMED</span>
+          <span class="eyebrow" style="color:var(--emerald);">&#10003; READY-TO-WEAR ORDER RECEIVED</span>
           <span style="font-family:var(--font-mono); font-size:0.72rem; font-weight:700;">${escapeHTML(currentRef)}</span>
         </div>
         <h4 class="heading-md">Thank you, ${escapeHTML(name)}!</h4>
         <p class="body-sm">
-          Your payment receipt has been logged and your order is confirmed. ${emailNote}
+          Your payment receipt has been logged and your order has been received. We will email you again once your payment is verified. ${emailNote}
         </p>
         <div style="padding:0.85rem; background:var(--bg-paper); border-radius:var(--radius-sm); border:1px solid var(--hairline); font-size:0.82rem;">
           <p style="font-weight:600; margin-bottom:0.35rem;">Order Summary (${escapeHTML(loggedTotal)}):</p>
@@ -1206,10 +1335,14 @@ async function confirmBankTransferOrder(e) {
       `;
       confirmedBox.style.display = 'flex';
     }
-    showToast(
-      `Order ${currentRef} Confirmed`,
-      emailSent ? `Confirmation email sent to ${email}.` : 'Order logged! Save or print your reference code.'
-    );
+    showToast(`Order ${currentRef} Received`, 'Your order is saved. We will email you once your payment is verified.');
+    emailPromise.then(emailSent => {
+      const note = document.getElementById('rtwEmailNote');
+      if (!note) return;
+      note.innerHTML = emailSent
+        ? `An order summary has been sent to <strong>${escapeHTML(email)}</strong>.`
+        : `We could not send the order email, so please print or screenshot your reference code below for your records.`;
+    });
     bag = [];
     pendingReceiptDataUrl = '';
     const previewImg = document.getElementById('chkReceiptPreviewImg');
@@ -1222,7 +1355,7 @@ async function confirmBankTransferOrder(e) {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.innerHTML = 'Complete &amp; Confirm Order &rarr;';
+      submitBtn.innerHTML = 'Place Order &rarr;';
     }
   }
 }
@@ -1306,6 +1439,12 @@ function switchContactForm(tab) {
 function openBookingTab(tab, prefillValue) {
   navigateTo('contact');
   switchContactForm(tab);
+  if (tab === 'bespoke') {
+    const confirmCard = document.getElementById('bespokeConfirmationCard');
+    const formBespoke = document.getElementById('form-bespoke');
+    if (confirmCard) confirmCard.style.display = 'none';
+    if (formBespoke) formBespoke.style.display = 'flex';
+  }
   if (prefillValue) {
     if (tab === 'bespoke') {
       const occasionInput = document.getElementById('bspOccasion');
@@ -1392,7 +1531,7 @@ async function submitBespokeOnboarding(e) {
       return;
     }
 
-    const emailSent = await sendWebsiteEmailNotification(
+    const emailPromise = sendWebsiteEmailNotification(
       `New Bespoke Order Onboarding (${bespokeRef}) — ${fullName}`,
       {
         Bespoke_Reference: bespokeRef,
@@ -1405,9 +1544,7 @@ async function submitBespokeOnboarding(e) {
       email
     );
 
-    const emailNote = emailSent
-      ? `A confirmation copy has been sent to <strong>${escapeHTML(email)}</strong>.`
-      : `Please save your reference code (${escapeHTML(bespokeRef)}) for your records.`;
+    const emailNote = `<span id="bspEmailNote">Sending a confirmation copy to <strong>${escapeHTML(email)}</strong>...</span>`;
 
     const confirmCard = document.getElementById('bespokeConfirmationCard');
     if (confirmCard) {
@@ -1436,6 +1573,13 @@ async function submitBespokeOnboarding(e) {
       document.getElementById('form-bespoke').style.display = 'none';
     }
     showToast(`Bespoke Brief ${bespokeRef} Saved`, 'Your full consultation details have been logged.');
+    emailPromise.then(emailSent => {
+      const note = document.getElementById('bspEmailNote');
+      if (!note) return;
+      note.innerHTML = emailSent
+        ? `A confirmation copy has been sent to <strong>${escapeHTML(email)}</strong>.`
+        : `Please save your reference code (${escapeHTML(bespokeRef)}) for your records.`;
+    });
     e.target.reset();
     const otherInput = document.getElementById('bspReferralOther');
     if (otherInput) {
@@ -1468,19 +1612,22 @@ async function submitContactForm(e, label) {
     const inputs = Array.from(e.target.querySelectorAll('input, select, textarea'))
       .map(el => el.value.trim())
       .filter(Boolean);
+    const detectedEmail = inputs.find(val => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) || '';
     const saved = await logOrderOrLeadToSharedDB(label.toUpperCase(), `New ${label}`, inputs.join(' | '), {
-      status: 'New Enquiry'
+      status: 'New Enquiry',
+      customerEmail: detectedEmail
     });
     if (!saved) {
       showToast('Submission Failed', 'Could not save your request. Please check your connection and try again.');
       return;
     }
-    await sendWebsiteEmailNotification(
+    sendWebsiteEmailNotification( // background: do not make the visitor wait
       `New ${label} — Triumphant Umoren Ltd`,
       {
         Enquiry_Type: label,
         Submitted_Details: inputs.join(' | ')
-      }
+      },
+      detectedEmail
     );
     showToast(label + ' Confirmed', 'Your request has been logged on our atelier portal.');
     e.target.reset();
@@ -1520,13 +1667,14 @@ async function handleAcademySignup(e) {
     const saved = await logOrderOrLeadToSharedDB('ACADEMY ENROLMENT', 'Academy Enrolment Interest', summary, {
       status: 'Interest Registered',
       customerName: fullName,
-      customerPhone: contact
+      customerEmail: contact.includes('@') ? contact : '',
+      customerPhone: contact.includes('@') ? '' : contact
     });
     if (!saved) {
       showToast('Registration Failed', 'Could not save your academy interest. Please try again.');
       return;
     }
-    await sendWebsiteEmailNotification(
+    sendWebsiteEmailNotification( // background: do not make the visitor wait
       `Academy Enrolment Interest — ${course}`,
       {
         Applicant_Name: fullName,
@@ -1572,7 +1720,7 @@ async function handleNewsletter(e) {
       showToast('Subscription Failed', 'Could not save your subscription. Please try again.');
       return;
     }
-    await sendWebsiteEmailNotification(
+    sendWebsiteEmailNotification( // background: do not make the visitor wait
       `New Privé Dispatch Subscriber — ${name}`,
       {
         Subscriber_Name: name,
@@ -1610,31 +1758,35 @@ window.addEventListener('storage', (e) => {
       applyDatabasePayload(JSON.parse(e.newValue));
     } catch (_) {}
   }
-  if (e.key === THEME_STORAGE_KEY) {
-    if (e.newValue === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-    }
-  }
 });
 
 if (syncChannel) {
   syncChannel.onmessage = (event) => {
     if (event.data && event.data.type === 'DB_UPDATED') {
-      syncFromSharedDatabase();
+      lastStorefrontStamp = '';
+      syncFromSharedDatabase(true);
     }
   };
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) syncFromSharedDatabase();
+});
+
 window.addEventListener('DOMContentLoaded', () => {
-  if (localStorage.getItem(THEME_STORAGE_KEY) === 'dark') {
+  // Forget any "dark" choice saved by earlier versions of this site, then start in light mode.
+  try { localStorage.removeItem(THEME_STORAGE_KEY); } catch (_) {}
+  let savedTheme = '';
+  try { savedTheme = sessionStorage.getItem(THEME_STORAGE_KEY) || ''; } catch (_) {}
+  if (savedTheme === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
   renderHomeFeatured();
   renderCollection('all');
   renderGallery('All');
   renderBag();
-  syncFromSharedDatabase();
-  setInterval(syncFromSharedDatabase, 8000);
+  syncFromSharedDatabase(true);
+  setInterval(() => {
+    if (!document.hidden) syncFromSharedDatabase();
+  }, 8000);
 });

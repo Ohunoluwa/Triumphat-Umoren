@@ -3,12 +3,81 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="only light" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>ADMIN PORTAL — Triumphant Umoren Ltd Catalog &amp; Atelier Manager</title>
   <link rel="icon" type="image/jpeg" href="Media/Logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
+  <style>
+    /* Scoped Admin Overrides & Contrast Fixes */
+    [data-theme="dark"] {
+      --emerald: #52C49B;
+    }
+
+    #toastTitle {
+      color: #E5CD3A;
+    }
+    [data-theme="dark"] #toastTitle {
+      color: #6E5800;
+    }
+
+    .admin-auth-brand .brand-logo-img {
+      padding: 3px;
+      object-fit: contain;
+      background-color: #0b0b0b;
+      border: 1.5px solid rgba(208, 184, 9, 0.75);
+    }
+
+    #adminUserBadge:empty {
+      display: none;
+    }
+    #adminUserBadge:not(:empty)::after {
+      content: ' \00b7';
+      color: var(--ink-muted);
+      margin-left: 0.45rem;
+    }
+
+    .admin-btn-danger {
+      border-color: rgba(163, 72, 40, 0.45);
+      color: #9A3B1C;
+    }
+    .admin-btn-danger:hover {
+      background-color: #9A3B1C;
+      border-color: #9A3B1C;
+      color: #FFFFFF;
+    }
+    [data-theme="dark"] .admin-btn-danger {
+      border-color: rgba(224, 139, 109, 0.45);
+      color: #E89A7E;
+    }
+    [data-theme="dark"] .admin-btn-danger:hover {
+      background-color: #E89A7E;
+      border-color: #E89A7E;
+      color: #121110;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 640px) {
+      .admin-header-storefront-link {
+        display: none;
+      }
+    }
+  </style>
 </head>
 <body class="admin-locked">
   <!-- ========================================================================
@@ -79,6 +148,7 @@
               type="button"
               id="adminLoginPwdToggleBtn"
               class="password-toggle-btn"
+              aria-controls="adminLoginPassword"
               onclick="toggleLoginPasswordVisibility()"
               aria-label="Show or hide password"
             >Show</button>
@@ -151,7 +221,7 @@
             </svg>
           </button>
 
-          <a href="index.html" target="_blank" rel="noopener noreferrer" class="filter-pill active" style="font-size:0.68rem; padding:0.45rem 0.95rem;">
+          <a href="index.html" target="_blank" rel="noopener noreferrer" class="filter-pill active admin-header-storefront-link" style="font-size:0.68rem; padding:0.45rem 0.95rem;">
             Storefront &nearr;
           </a>
 
@@ -168,7 +238,7 @@
   </header>
 
   <!-- MOBILE ADMIN NAVIGATION DRAWER (<= 1024px) -->
-  <div id="adminMobileDrawer" class="frosted-nav-backdrop" onclick="if(event.target===this) closeAdminMobileMenu()">
+  <div id="adminMobileDrawer" class="frosted-nav-backdrop" role="dialog" aria-modal="true" aria-label="Admin Navigation Menu" onclick="if(event.target===this) closeAdminMobileMenu()">
     <div class="frosted-nav-card">
       <div class="frosted-nav-header">
         <div class="frosted-monogram-lockup">
@@ -221,7 +291,7 @@
           </div>
           <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
             <button type="button" class="filter-pill" onclick="exportDatabaseJSON()">Export DB Backup (.json)</button>
-            <button type="button" class="filter-pill active" onclick="resetDatabaseToDefaults()">Reset to Default Catalog</button>
+            <button type="button" class="filter-pill admin-btn-danger" onclick="resetDatabaseToDefaults()">Reset to Default Catalog</button>
           </div>
         </div>
 
@@ -262,7 +332,7 @@
 
           <form id="adminSecurityForm" class="admin-security-form" onsubmit="handleSaveAdminPassphrase(event)" autocomplete="off">
             <div class="password-field-wrap">
-              <label for="adminDeleteKeyInput" class="eyebrow-muted" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);">Admin Delete Passphrase</label>
+              <label for="adminDeleteKeyInput" class="sr-only">Admin Delete Passphrase</label>
               <input
                 type="password"
                 id="adminDeleteKeyInput"
@@ -274,6 +344,7 @@
                 type="button"
                 id="adminKeyToggleBtn"
                 class="password-toggle-btn"
+                aria-controls="adminDeleteKeyInput"
                 onclick="toggleAdminKeyVisibility()"
                 aria-label="Show or hide passphrase"
               >Show</button>
@@ -309,8 +380,8 @@
                     <input type="text" id="cmsName" required class="input-field" placeholder="e.g. The Sovereign Wide-Leg Set" />
                   </div>
                   <div>
-                    <label class="eyebrow-muted" for="cmsPrice" style="display:block; margin-bottom:0.35rem;">Price in NGN (₦)</label>
-                    <input type="number" id="cmsPrice" required min="0" step="100" class="input-field" placeholder="e.g. 98000" />
+                    <label class="eyebrow-muted" for="cmsPrice" style="display:block; margin-bottom:0.35rem;">Price in NGN (&#8358;)</label>
+                    <input type="number" id="cmsPrice" required min="0" step="1" class="input-field" placeholder="e.g. 98000" />
                   </div>
                   <div>
                     <label class="eyebrow-muted" for="cmsCat" style="display:block; margin-bottom:0.35rem;">Collection Category</label>
@@ -346,7 +417,7 @@
                   </div>
                   <div>
                     <label class="eyebrow-muted" for="cmsImageUrl" style="display:block; margin-bottom:0.35rem;">Or Paste Image Path / URL</label>
-                    <input type="text" id="cmsImageUrl" class="input-field" placeholder="Media/Pants.jpg or https://..." oninput="previewProductUrl(this.value)" />
+                    <input type="text" id="cmsImageUrl" class="input-field" autocomplete="off" placeholder="Media/Pants.jpg or https://..." oninput="previewProductUrl(this.value)" />
                   </div>
                 </div>
 
@@ -385,16 +456,16 @@
                   <div class="form-grid-2">
                     <div>
                       <label class="eyebrow-muted" for="cmsBankInput" style="display:block; margin-bottom:0.35rem;">Bank Name</label>
-                      <input type="text" id="cmsBankInput" required class="input-field" placeholder="Enter corporate bank name" />
+                      <input type="text" id="cmsBankInput" required autocomplete="off" class="input-field" placeholder="Enter corporate bank name" />
                     </div>
                     <div>
                       <label class="eyebrow-muted" for="cmsAcctInput" style="display:block; margin-bottom:0.35rem;">Account Number</label>
-                      <input type="text" id="cmsAcctInput" required class="input-field" placeholder="Enter 10-digit account number" />
+                      <input type="text" id="cmsAcctInput" required inputmode="numeric" autocomplete="off" class="input-field" placeholder="Enter 10-digit account number" />
                     </div>
                   </div>
                   <div>
                     <label class="eyebrow-muted" for="cmsAcctHolderInput" style="display:block; margin-bottom:0.35rem;">Corporate Account Name</label>
-                    <input type="text" id="cmsAcctHolderInput" required class="input-field" placeholder="Enter corporate account name" />
+                    <input type="text" id="cmsAcctHolderInput" required autocomplete="off" class="input-field" placeholder="Enter corporate account name" />
                   </div>
                   <button type="submit" id="cmsBankSubmitBtn" class="btn btn-terracotta" style="width:100%;">
                     Save Corporate Bank Info &rarr;
@@ -435,7 +506,7 @@
                     </div>
                     <div>
                       <label class="eyebrow-muted" for="galImageUrl" style="display:block; margin-bottom:0.35rem;">Or Paste Image Path / URL</label>
-                      <input type="text" id="galImageUrl" class="input-field" placeholder="Media/sleeve.jpg or https://..." oninput="previewGalleryUrl(this.value)" />
+                      <input type="text" id="galImageUrl" class="input-field" autocomplete="off" placeholder="Media/sleeve.jpg or https://..." oninput="previewGalleryUrl(this.value)" />
                     </div>
                   </div>
 
@@ -447,7 +518,7 @@
 
                   <div>
                     <label class="eyebrow-muted" for="galVideoUrl" style="display:block; margin-bottom:0.35rem;">Or Paste Video Path / URL (.mp4)</label>
-                    <input type="text" id="galVideoUrl" class="input-field" placeholder="e.g. Media/VID-20261130-WA0007.mp4" />
+                    <input type="text" id="galVideoUrl" class="input-field" autocomplete="off" placeholder="e.g. Media/VID-20261130-WA0007.mp4" />
                   </div>
 
                   <div id="galImagePreviewWrap" style="display:none; align-items:center; gap:1rem; padding:0.75rem; background:var(--bg-ivory); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
@@ -458,7 +529,7 @@
                     </div>
                   </div>
 
-                  <div id="galUploadStatus" style="display:none; padding:0.75rem 0.9rem; background:var(--bg-ivory); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
+                  <div id="galUploadStatus" role="status" aria-live="polite" style="display:none; padding:0.75rem 0.9rem; background:var(--bg-ivory); border:1px solid var(--hairline); border-radius:var(--radius-sm);">
                     <span id="galUploadStatusText" class="eyebrow" style="color:var(--emerald); font-size:0.66rem;">Uploading...</span>
                     <div style="margin-top:0.5rem; height:6px; background:var(--hairline); border-radius:999px; overflow:hidden;">
                       <div id="galUploadBar" style="height:100%; width:0%; background:var(--accent-terracotta); transition:width 0.3s ease;"></div>
@@ -542,7 +613,7 @@
 
   <!-- TOAST NOTIFICATION -->
   <div id="siteToast" class="toast" role="status" aria-live="polite">
-    <strong id="toastTitle" style="font-size:0.82rem; color:var(--accent-text);">Admin Database Sync</strong>
+    <strong id="toastTitle" style="font-size:0.82rem;">Admin Database Sync</strong>
     <span id="toastMsg" style="font-size:0.78rem; opacity:0.9;"></span>
   </div>
 
