@@ -828,6 +828,27 @@ ol {
   font-weight: 400;
   color: var(--accent-terracotta);
 }
+
+/* Desktop: keep every hero headline on exactly two lines ("where" / "— elegance"), the same
+   as on mobile. The two side columns are equal width and the type size is worked out from the
+   space really available, so a long word can never push the dash onto a line of its own. */
+@media (min-width: 1025px) {
+  .hero-main-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 410px) minmax(0, 1fr);
+    container-type: inline-size;
+  }
+  .hero-split-title {
+    white-space: nowrap;
+    /* fallback for very old browsers */
+    font-size: clamp(2.1rem, calc((100vw - 640px) / 10.4), 4.3rem);
+    /* exact fit: (side column width - room for the vertical rail) / widest headline line */
+    font-size: clamp(2.1rem, calc(((100cqw - 490px) / 2 - 2.2rem) / 5.3), 4.9rem);
+  }
+  /* Keep the vertical side text on one line so it never overlaps the headline */
+  .hero-vertical-rail {
+    white-space: nowrap;
+  }
+}
 .hero-left-col {
   display: flex;
   flex-direction: column;
@@ -2007,7 +2028,7 @@ video:-moz-full-screen {
     display: none;
   }
   /* Hide secondary icons (Wishlist & Account) that remain accessible inside the menu/page */
-  .capsule-icons-right button[onclick*="handleWishlistClick"],
+  /* .capsule-icons-right button[onclick*="handleWishlistClick"], */
   .capsule-icons-right button[onclick*="openBookingTab('consultation')"] {
     display: none;
   }
