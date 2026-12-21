@@ -256,8 +256,8 @@ ol {
   color: var(--ink-soft);
 }
 .body-sm {
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
+  font-family: var(--font-serif);
+  font-size: 1rem;
   line-height: 1.68;
   color: var(--ink-muted);
 }
