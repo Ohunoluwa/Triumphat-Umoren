@@ -172,7 +172,7 @@ const heroSlides = [
     badgeLabel: 'Executive Bespoke — Corporate',
     img: 'Media/Blazzer.jpg',
     videoTitle: 'Executive Corporate Reel',
-    videoSrc: 'Media/VID-20261130-WA0009.mp4'
+     videoSrc: 'Media/VID-20261130-WA0007.mp4'
   },
   {
     bgNum: '03',
@@ -184,9 +184,9 @@ const heroSlides = [
     subtitle: 'Hands-on pattern drafting, garment construction, and statement couture engineered with dignity and confidence.',
     badgeNum: '08',
     badgeLabel: 'Atelier & Academy — Calabar',
-    img: 'Media/Casual.jpg',
+    img: 'Media/Pattern.jpg',
     videoTitle: 'Atelier & Academy Reel',
-    videoSrc: 'Media/VID-20261130-WA0007.mp4'
+     videoSrc: 'Media/VID-20261130-WA0009.mp4'
   }
 ];
 let currentSlideIdx = 0;
